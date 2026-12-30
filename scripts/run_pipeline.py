@@ -2,28 +2,30 @@ import sys
 from pathlib import Path
 
 from pipeline.chunking.token_splitter import split_pages
-from pipeline.embedding.embedder import embed_query, embed_texts
+from pipeline.embedding.embedder import embed_texts
 from pipeline.ingestion.pdf_loader import load_pdf
-from pipeline.retrieval.hybrid import hybrid_search
-from pipeline.storage.pg_store import get_conn, init_db, keyword_search, save_chunks, vector_search
+from pipeline.storage.pg_store import (create_document, get_conn, get_or_create_user,
+                                       init_db, mark_document_failed, mark_document_ready,
+                                       save_chunks)
 
-pdf_path = sys.argv[1] if len(sys.argv) > 1 else "sample.pdf"
-document_id = Path(pdf_path).stem          # ഉദാ: "hr_manual"
+email, pdf_path = sys.argv[1], sys.argv[2]
 
-pages = load_pdf(pdf_path, document_id)
-chunks = split_pages(pages)
-empty = [p.page_number for p in pages if not p.text]
-print(f"{pdf_path}: pages={len(pages)} chunks={len(chunks)} empty_pages={len(empty)}")
+# Check the file first, so a bad path never creates a document record.
+if not Path(pdf_path).is_file():
+    sys.exit(f"file not found: {pdf_path}")
 
-vectors = embed_texts([c.text for c in chunks])
 conn = get_conn()
 init_db(conn)
-save_chunks(conn, chunks, vectors)
-print("saved", len(chunks), "chunks as document_id =", document_id)
+user_id = get_or_create_user(conn, email)
+document_id = create_document(conn, user_id, Path(pdf_path).name)
 
-for q in ["What is the notice period for managers?", "Rs 3,000 hotel"]:
-    print("\nQ:", q)
-    print("  vector:", [(r[0], r[1]) for r in vector_search(conn, embed_query(q))])
-    print("  keyword:", [(r[0], r[1]) for r in keyword_search(conn, q)])
-    for row, score in hybrid_search(conn, q):
-        print(f"  hybrid -> chunk {row[0]} | page {row[1]} | rrf {score}")
+try:
+    pages = load_pdf(pdf_path, document_id)
+    chunks = split_pages(pages)
+    save_chunks(conn, user_id, chunks, embed_texts([c.text for c in chunks]))
+    mark_document_ready(conn, document_id, len(pages))
+except Exception:
+    mark_document_failed(conn, document_id)   # never leave it stuck in 'processing'
+    raise
+
+print(f"user={email} document={document_id} pages={len(pages)} chunks={len(chunks)}")

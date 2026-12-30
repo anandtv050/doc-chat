@@ -26,14 +26,14 @@ def extract_pages(reply: str) -> list[int]:
     return sorted(pages)
 
 
-def answer(conn, question: str) -> dict:
+def answer(conn, question: str, user_id: str, document_ids: list[str]) -> dict:
     # 1. Threshold: ഏറ്റവും അടുത്ത chunk പോലും ബന്ധമില്ലെങ്കിൽ LLM വിളിക്കില്ല
-    top = vector_search(conn, embed_query(question), top_k=1)
+    top = vector_search(conn, embed_query(question), user_id, document_ids, top_k=1)
     if not top or top[0][3] < MIN_SIMILARITY:
         return {"answer": "I couldn't find this in the document.", "pages": [], "llm_called": False}
 
     # 2. Retrieve
-    results = hybrid_search(conn, question, top_k=TOP_K)
+    results = hybrid_search(conn, question, user_id, document_ids, top_k=TOP_K)
     context = "\n\n".join(f"[page {row[1]}]\n{row[2]}" for row, _ in results)
 
     reply = chat(SYSTEM_PROMPT, f"Context:\n{context}\n\nQuestion: {question}")

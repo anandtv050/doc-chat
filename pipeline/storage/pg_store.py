@@ -1,9 +1,12 @@
 import numpy as np
 import psycopg
+from pathlib import Path
 from pgvector.psycopg import register_vector
 
 from pipeline.config import DATABASE_URL
 from pipeline.schemas import Chunk
+
+SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 
 
 def get_conn():
@@ -14,41 +17,84 @@ def get_conn():
 
 
 def init_db(conn):
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS chunks (
-            id           BIGSERIAL PRIMARY KEY,
-            document_id  TEXT NOT NULL,
-            chunk_index  INT  NOT NULL,
-            page_number  INT  NOT NULL,
-            text         TEXT NOT NULL,
-            embedding    VECTOR(384) NOT NULL,
-            text_search  TSVECTOR GENERATED ALWAYS AS (to_tsvector('english', text)) STORED
-        )
-    """)
+    conn.execute(SCHEMA_FILE.read_text(encoding="utf-8"))
 
 
-def save_chunks(conn, chunks: list[Chunk], vectors: list[list[float]]):
-    """resaving of new chunk document from old chunks """
-    conn.execute("DELETE FROM chunks WHERE document_id = %s", (chunks[0].document_id,))
+def get_or_create_user(conn, email: str) -> str:
+    return str(conn.execute(
+        "INSERT INTO users (email) VALUES (%s) "
+        "ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email RETURNING id",
+        (email,),
+    ).fetchone()[0])
+
+
+def upsert_google_user(conn, google_sub: str, email: str, name: str) -> tuple[str, str]:
+    """Create or update the user for a Google login. Returns (user_id, plan)."""
+    row = conn.execute(
+        "INSERT INTO users (email, google_sub, name) VALUES (%s, %s, %s) "
+        "ON CONFLICT (email) DO UPDATE SET google_sub = EXCLUDED.google_sub, name = EXCLUDED.name "
+        "RETURNING id, plan",
+        (email, google_sub, name),
+    ).fetchone()
+    return str(row[0]), row[1]
+
+
+def create_document(conn, user_id: str, file_name: str) -> str:
+    return str(conn.execute(
+        "INSERT INTO documents (user_id, file_name) VALUES (%s, %s) RETURNING id",
+        (user_id, file_name),
+    ).fetchone()[0])
+
+
+def mark_document_ready(conn, document_id: str, page_count: int):
+    conn.execute(
+        "UPDATE documents SET status = 'ready', page_count = %s WHERE id = %s",
+        (page_count, document_id),
+    )
+
+
+def mark_document_failed(conn, document_id: str):
+    conn.execute("UPDATE documents SET status = 'failed' WHERE id = %s", (document_id,))
+
+
+def list_documents(conn, user_id: str):
+    return conn.execute(
+        "SELECT id, file_name, page_count, status FROM documents "
+        "WHERE user_id = %s ORDER BY created_at DESC",
+        (user_id,),
+    ).fetchall()
+
+
+def ready_document_ids(conn, user_id: str) -> list[str]:
+    """IDs of this user's documents that finished processing."""
+    return [str(row[0]) for row in list_documents(conn, user_id) if row[3] == "ready"]
+
+
+def save_chunks(conn, user_id: str, chunks: list[Chunk], vectors: list[list[float]]):
+    """Replace the chunks of the document(s) in this batch with the new ones."""
+    document_ids = {c.document_id for c in chunks}
+    conn.execute("DELETE FROM chunks WHERE document_id = ANY(%s::uuid[])", (list(document_ids),))
     with conn.cursor() as cur:
         cur.executemany(
-            "INSERT INTO chunks (document_id, chunk_index, page_number, text, embedding) "
-            "VALUES (%s, %s, %s, %s, %s)",
-            [(c.document_id, c.chunk_index, c.page_number, c.text, np.array(v))
+            "INSERT INTO chunks (document_id, user_id, chunk_index, page_number, text, embedding) "
+            "VALUES (%s, %s, %s, %s, %s, %s)",
+            [(c.document_id, user_id, c.chunk_index, c.page_number, c.text, np.array(v))
              for c, v in zip(chunks, vectors)],
         )
 
 
-def vector_search(conn, query_vector: list[float], top_k: int = 3):
-    """cosine similarity search """
+def vector_search(conn, query_vector: list[float], user_id: str, document_ids: list[str], top_k: int = 3):
+    """cosine similarity search, only over this user's chunks in the given documents"""
+    vec = np.array(query_vector)
     return conn.execute(
         "SELECT chunk_index, page_number, text, 1 - (embedding <=> %s) AS score "
-        "FROM chunks ORDER BY embedding <=> %s LIMIT %s",
-        (np.array(query_vector), np.array(query_vector), top_k),
+        "FROM chunks WHERE user_id = %s AND document_id = ANY(%s::uuid[]) "
+        "ORDER BY embedding <=> %s LIMIT %s",
+        (vec, user_id, document_ids, vec, top_k),
     ).fetchall()
 
 
-def keyword_search(conn, question: str, top_k: int = 3):
+def keyword_search(conn, question: str, user_id: str, document_ids: list[str], top_k: int = 3):
     """Postgres full-text search: any matching word counts (OR), more matches rank higher."""
     # plainto_tsquery joins words with AND; swap to OR so one matching word is enough.
     # Stop-words like "what", "the" are dropped by Postgres itself.
@@ -56,8 +102,8 @@ def keyword_search(conn, question: str, top_k: int = 3):
     return conn.execute(
         "SELECT chunk_index, page_number, text, "
         f"ts_rank(text_search, {or_query}) AS score "
-        f"FROM chunks WHERE text_search @@ {or_query} "
+        f"FROM chunks WHERE user_id = %s AND document_id = ANY(%s::uuid[]) "
+        f"AND text_search @@ {or_query} "
         "ORDER BY score DESC LIMIT %s",
-        (question, question, top_k),
+        (question, user_id, document_ids, question, top_k),
     ).fetchall()
-    
