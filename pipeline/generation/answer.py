@@ -1,3 +1,4 @@
+from pipeline.config import MIN_SIMILARITY, TOP_K
 from pipeline.embedding.embedder import embed_query
 from pipeline.generation.llm import chat
 from pipeline.retrieval.hybrid import hybrid_search
@@ -6,8 +7,6 @@ from pipeline.storage.pg_store import vector_search
 import re
 
 NOT_FOUND = "I couldn't find this in the document."
-
-MIN_SIMILARITY = 0.6
 
 SYSTEM_PROMPT = """You answer questions using ONLY the context below.
 Each context block starts with its page number, like [page 2].
@@ -24,7 +23,7 @@ def answer(conn, question: str) -> dict:
         return {"answer": "I couldn't find this in the document.", "pages": [], "llm_called": False}
 
     # 2. Retrieve
-    results = hybrid_search(conn, question, top_k=3)
+    results = hybrid_search(conn, question, top_k=TOP_K)
     context = "\n\n".join(f"[page {row[1]}]\n{row[2]}" for row, _ in results)
 
     reply = chat(SYSTEM_PROMPT, f"Context:\n{context}\n\nQuestion: {question}")

@@ -2,13 +2,12 @@ import numpy as np
 import psycopg
 from pgvector.psycopg import register_vector
 
+from pipeline.config import DATABASE_URL
 from pipeline.schemas import Chunk
-
-DB_URL = "postgresql://docchat:docchat@localhost:5435/docchat"
 
 
 def get_conn():
-    conn = psycopg.connect(DB_URL, autocommit=True)
+    conn = psycopg.connect(DATABASE_URL, autocommit=True)
     conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
     register_vector(conn)
     return conn

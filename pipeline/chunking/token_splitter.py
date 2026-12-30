@@ -1,11 +1,12 @@
 import tiktoken
 
+from pipeline.config import CHUNK_OVERLAP, CHUNK_SIZE
 from pipeline.schemas import Chunk, Page
 
 encoder = tiktoken.get_encoding("cl100k_base")
 
 
-def split_pages(pages: list[Page], chunk_size: int = 700, overlap: int = 100) -> list[Chunk]:
+def split_pages(pages: list[Page], chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP) -> list[Chunk]:
     """each page make it into each chunk based on token , also overlap happening."""
     chunks = []
     step = chunk_size - overlap
