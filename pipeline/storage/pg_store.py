@@ -49,11 +49,14 @@ def vector_search(conn, query_vector: list[float], top_k: int = 3):
 
 
 def keyword_search(conn, question: str, top_k: int = 3):
-    """Postgres full-text search: words match ചെയ്യുന്ന chunks."""
+    """Postgres full-text search: any matching word counts (OR), more matches rank higher."""
+    # plainto_tsquery joins words with AND; swap to OR so one matching word is enough.
+    # Stop-words like "what", "the" are dropped by Postgres itself.
+    or_query = "to_tsquery('english', replace(plainto_tsquery('english', %s)::text, ' & ', ' | '))"
     return conn.execute(
         "SELECT chunk_index, page_number, text, "
-        "ts_rank(text_search, websearch_to_tsquery('english', %s)) AS score "
-        "FROM chunks WHERE text_search @@ websearch_to_tsquery('english', %s) "
+        f"ts_rank(text_search, {or_query}) AS score "
+        f"FROM chunks WHERE text_search @@ {or_query} "
         "ORDER BY score DESC LIMIT %s",
         (question, question, top_k),
     ).fetchall()

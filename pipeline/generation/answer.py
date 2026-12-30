@@ -12,8 +12,18 @@ SYSTEM_PROMPT = """You answer questions using ONLY the context below.
 Each context block starts with its page number, like [page 2].
 Rules:
 - If the answer is not in the context, reply exactly: I couldn't find this in the document.
-- After each fact, cite the page like (page 2).
+- After each fact, cite the page like (page 2). For several pages write (page 15) (page 16), never ranges.
 - Keep the answer short."""
+
+
+def extract_pages(reply: str) -> list[int]:
+    """(page 2), (pages 15-16), (pages 3, 5 and 7) പോലുള്ള എല്ലാ formats-ഉം പിടിക്കും."""
+    pages = set()
+    for group in re.findall(r"\(pages?\s+([\d,\s\-–and]+)\)", reply):
+        for start, end in re.findall(r"(\d+)\s*[-–]\s*(\d+)", group):
+            pages.update(range(int(start), int(end) + 1))
+        pages.update(int(n) for n in re.findall(r"\d+", group))
+    return sorted(pages)
 
 
 def answer(conn, question: str) -> dict:
@@ -27,7 +37,7 @@ def answer(conn, question: str) -> dict:
     context = "\n\n".join(f"[page {row[1]}]\n{row[2]}" for row, _ in results)
 
     reply = chat(SYSTEM_PROMPT, f"Context:\n{context}\n\nQuestion: {question}")
-    cited_pages = sorted({int(p) for p in re.findall(r"\(page (\d+)\)", reply)})
+    cited_pages = extract_pages(reply)
     if NOT_FOUND in reply:
         cited_pages = []
     return {

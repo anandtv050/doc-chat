@@ -18,5 +18,5 @@ doc = pymupdf.open()
 for text in PAGES:
     page = doc.new_page()
     page.insert_textbox(pymupdf.Rect(50, 50, 550, 800), text, fontsize=12)
-doc.save("sample.pdf")
-print("sample.pdf created with", len(PAGES), "pages")
+doc.save("employeehandbook52439bfa08fd43f3bbf3e41852b38e1a.pdf")
+print("employeehandbook52439bfa08fd43f3bbf3e41852b38e1a.pdf created with", len(PAGES), "pages")
