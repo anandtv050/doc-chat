@@ -1,11 +1,15 @@
 from pathlib import Path
+from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 
 from app.core.security import current_user_id
 from app.db.session import get_db
 from pipeline.ingest import ingest_pdf
-from pipeline.storage.pg_store import create_document, delete_document, list_documents
+from pipeline.storage.pg_store import (
+    create_document, delete_document, get_document, list_documents,
+)
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -34,6 +38,30 @@ async def upload(file: UploadFile, background: BackgroundTasks,
 def documents(user_id: str = Depends(current_user_id), conn=Depends(get_db)):
     return [{"id": str(d[0]), "file_name": d[1], "page_count": d[2], "status": d[3]}
             for d in list_documents(conn, user_id)]
+
+
+def owned_document(conn, user_id: str, document_id: UUID):
+    """The user's own document, or 404 (also for someone else's, so IDs reveal nothing)."""
+    row = get_document(conn, user_id, str(document_id))
+    if not row:
+        raise HTTPException(404, "Document not found")
+    return row
+
+
+@router.get("/{document_id}")
+def document(document_id: UUID, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
+    file_name, status, page_count = owned_document(conn, user_id, document_id)
+    return {"id": str(document_id), "file_name": file_name, "status": status, "page_count": page_count}
+
+
+@router.get("/{document_id}/file")
+def document_file(document_id: UUID, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
+    file_name = owned_document(conn, user_id, document_id)[0]
+    path = UPLOAD_DIR / f"{document_id}.pdf"
+    if not path.is_file():
+        raise HTTPException(404, "Document not found")
+    return FileResponse(path, media_type="application/pdf", filename=file_name,
+                        content_disposition_type="inline", headers={"Cache-Control": "private, no-store"})
 
 
 @router.delete("/{document_id}")

@@ -1,0 +1,6 @@
+.pdf-pane {
+  display: flex; flex-direction: column; min-height: 70vh; overflow: hidden;
+  background: var(--pane); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.pdf-pane iframe { flex: 1; width: 100%; border: 0; }
+.pdf-pane-note { margin: auto; color: var(--muted-2); font-size: 14px; }

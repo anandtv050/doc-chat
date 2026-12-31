@@ -39,6 +39,28 @@ def upsert_google_user(conn, google_sub: str, email: str, name: str) -> tuple[st
     return str(row[0]), row[1]
 
 
+def get_user(conn, user_id: str):
+    """(email, name, plan, questions_used), or None."""
+    return conn.execute(
+        "SELECT email, name, plan, questions_used FROM users WHERE id = %s", (user_id,),
+    ).fetchone()
+
+
+def count_documents(conn, user_id: str) -> int:
+    """Documents that count towards the plan limit. A failed upload does not."""
+    return conn.execute(
+        "SELECT count(*) FROM documents WHERE user_id = %s AND status <> 'failed'", (user_id,),
+    ).fetchone()[0]
+
+
+def get_document(conn, user_id: str, document_id: str):
+    """(file_name, status, page_count) of one of this user's documents, or None."""
+    return conn.execute(
+        "SELECT file_name, status, page_count FROM documents WHERE id = %s AND user_id = %s",
+        (document_id, user_id),
+    ).fetchone()
+
+
 def create_document(conn, user_id: str, file_name: str) -> str:
     return str(conn.execute(
         "INSERT INTO documents (user_id, file_name) VALUES (%s, %s) RETURNING id",

@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS chunks (
     text_search  TSVECTOR GENERATED ALWAYS AS (to_tsvector('english', text)) STORED
 );
 
+-- Columns added after the first release (safe to run on every start).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS questions_used INT NOT NULL DEFAULT 0;
+
 CREATE INDEX IF NOT EXISTS idx_documents_user ON documents (user_id);
 CREATE INDEX IF NOT EXISTS idx_chunks_user_doc ON chunks (user_id, document_id);
 CREATE INDEX IF NOT EXISTS idx_chunks_text_search ON chunks USING GIN (text_search);
