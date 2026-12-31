@@ -9,7 +9,7 @@ import './Workspace.css'
 const PdfPane = lazy(() => import('../../components/PdfPane.jsx'))
 
 /**
- * The reading, ready, answer and paywall steps: conversation on the left, document on
+ * The reading, ready, answer and paywall steps: document on the left, conversation on
  * the right. The PDF pane stays mounted from step to step, so it never reloads.
  */
 export default function Workspace({ step, doc, file, notice, onRetry, ...chat }) {
@@ -18,6 +18,10 @@ export default function Workspace({ step, doc, file, notice, onRetry, ...chat })
 
   return (
     <>
+      <Suspense fallback={<section className="pdf-pane" aria-label="Document" />}>
+        <PdfPane documentId={doc.id} file={file} page={view.page} jump={view.jump}
+          cited={chat.exchange?.pages} total={doc.page_count} />
+      </Suspense>
       <section className="chat-pane" aria-label="Conversation">
         <div className="pane-bar mono">
           {doc.file_name}
@@ -28,10 +32,6 @@ export default function Workspace({ step, doc, file, notice, onRetry, ...chat })
           ? <Reading doc={doc} onRetry={onRetry} />
           : <Chat doc={doc} onPage={showPage} {...chat} />}
       </section>
-      <Suspense fallback={<section className="pdf-pane" aria-label="Document" />}>
-        <PdfPane documentId={doc.id} file={file} page={view.page} jump={view.jump}
-          cited={chat.exchange?.pages} total={doc.page_count} />
-      </Suspense>
     </>
   )
 }
