@@ -3,11 +3,11 @@
   gap: 4px 16px; padding: 12px 24px;
 }
 .header-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
-.header-nav a {
+.header-nav > a {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px;
   color: var(--muted); font-size: 14px; text-decoration: none;
 }
-.header-nav a:hover { color: var(--ink); }
+.header-nav > a:hover { color: var(--ink); }
 
 .header-counter { color: var(--muted-2); }
 

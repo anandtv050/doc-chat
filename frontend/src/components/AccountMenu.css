@@ -1,18 +1,26 @@
 .account { position: relative; }
-.account summary { display: grid; place-items: center; width: 44px; height: 44px; list-style: none; cursor: pointer; border-radius: 50%; }
-.account summary::-webkit-details-marker { display: none; }
+.account-button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; border-radius: 50%; }
 .avatar {
   width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
   border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 600;
 }
-.account-menu {
-  position: absolute; right: 0; top: 48px; z-index: 10; min-width: 180px; padding: 4px 0;
-  display: flex; flex-direction: column;
+.account-panel {
+  position: absolute; right: 0; top: 48px; z-index: 10; width: 300px; max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 64px); overflow-y: auto; text-align: left;
   background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
 }
-.account-menu button, .account-menu a {
-  display: flex; align-items: center; min-height: 44px; padding: 0 16px; background: none; border: 0;
-  color: var(--ink); font-size: 14px; text-align: left; text-decoration: none; cursor: pointer;
+.account-panel p, .account-panel h2 { margin: 0; }
+.account-who, .account-usage { padding: 16px; }
+.account-who { border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.account-name { font-weight: 600; }
+.account-email, .account-panel .account-note { color: var(--muted); font-size: 13px; }
+.plan-badge { display: inline-block; margin-top: 8px; padding: 1px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.account-usage { display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line); }
+.account-usage h2 { font-size: 14px; font-weight: 600; }
+.account-usage .btn { width: 100%; }
+.account-items { display: flex; flex-direction: column; padding: 4px 0; }
+.account-items button, .account-items a {
+  display: flex; align-items: center; justify-content: flex-start; width: 100%; min-height: 44px; padding: 0 16px;
+  background: none; border: 0; color: var(--ink); font-size: 14px; text-align: left; text-decoration: none; cursor: pointer;
 }
-.account-menu button:hover, .account-menu a:hover { background: var(--paper); }
-.account-menu p { margin: 0; padding: 8px 16px; color: var(--muted); font-size: 13px; }
+.account-items button:hover, .account-items a:hover { background: var(--paper); }

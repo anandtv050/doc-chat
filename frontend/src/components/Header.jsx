@@ -9,7 +9,7 @@ import './Header.css'
 import Wordmark from './Wordmark.jsx'
 
 /**
- * The one header used on every page. With `workspace` ({ name, pages, onNewDocument })
+ * The one header used on every page. With `workspace` ({ name, pages, onNewDocument, onUpgrade })
  * it shows the open document instead of the page links.
  */
 export default function Header({ workspace }) {
@@ -34,7 +34,7 @@ export default function Header({ workspace }) {
             {used ? 'Free question used' : '1 free question'}
           </span>
         )}
-        {me && <AccountMenu onNewDocument={workspace?.onNewDocument} />}
+        {me && <AccountMenu onNewDocument={workspace?.onNewDocument} onUpgrade={workspace?.onUpgrade} />}
       </nav>
     </header>
   )

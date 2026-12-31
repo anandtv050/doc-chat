@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.core.plans import plan_limits
 from app.core.security import current_user_id, optional_user_id
 from app.db.session import get_db
 from pipeline.storage.pg_store import count_documents, get_user
@@ -13,7 +14,9 @@ def me(user_id: str = Depends(current_user_id), conn=Depends(get_db)):
     if not user:
         raise HTTPException(401, "User no longer exists")
     email, name, plan, questions_used = user
+    limits = plan_limits(plan)
     return {"email": email, "name": name, "plan": plan,
+            "limits": {"documents": limits["documents"], "questions": limits["questions"]},
             "documents_used": count_documents(conn, user_id), "questions_used": questions_used}
 
 

@@ -1,0 +1,5 @@
+.usage-row { color: var(--muted); font-size: 13px; }
+.usage-row.is-full { color: var(--ink); }
+.usage-text { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.usage-track { height: 4px; overflow: hidden; border-radius: var(--radius-sm); background: var(--line-soft); }
+.usage-fill { height: 100%; background: var(--green); }

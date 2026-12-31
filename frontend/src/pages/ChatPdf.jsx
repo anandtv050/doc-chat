@@ -201,7 +201,7 @@ export default function ChatPdf() {
   return (
     <div className={inWorkspace ? 'workspace' : undefined}>
       <Header
-        workspace={inWorkspace ? { name: doc.file_name, pages: doc.page_count, onNewDocument: newDocument } : null}
+        workspace={inWorkspace ? { name: doc.file_name, pages: doc.page_count, onNewDocument: newDocument, onUpgrade: () => setUpgrade('plan') } : null}
       />
       {inWorkspace ? (
         <main className="workspace-body">
