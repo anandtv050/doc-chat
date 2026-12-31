@@ -85,9 +85,14 @@ export default function ChatPdf() {
     started.current = true
 
     async function start() {
+      // Signed out, a fresh load or refresh starts over at the drop box. A held file
+      // is only for coming back from Google with a token.
+      if (!api.getToken()) {
+        await clearPendingFile().catch(() => {})
+        return setStep('landing')
+      }
       const pending = await loadPendingFile().catch(() => null)
       if (pending) setFile(pending)
-      if (!api.getToken()) return setStep(pending ? 'picked' : 'landing')
       await refresh()
       if (pending) await upload(pending)
       else await openExisting()
@@ -150,7 +155,7 @@ export default function ChatPdf() {
     setNotice('')
     setFile(picked)
     setStep((current) => (current === 'signin' ? 'signin' : 'picked'))
-    // Signed out: hold it now, so a refresh or the header's "Sign in" keeps the choice.
+    // Signed out: hold it now, so it survives signing in through the header's "Sign in" too.
     if (!api.getToken()) await savePendingFile(picked).catch(() => {})
   }
 
