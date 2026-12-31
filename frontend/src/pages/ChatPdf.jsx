@@ -6,9 +6,8 @@ import Header from '../components/Header.jsx'
 import { loadAnswer, saveAnswer } from '../lastAnswer.js'
 import { clearPendingFile, loadPendingFile, savePendingFile } from '../pendingFile.js'
 import { useMe } from '../useMe.js'
-import Chat from './steps/Chat.jsx'
 import Landing from './steps/Landing.jsx'
-import Reading from './steps/Reading.jsx'
+import Workspace from './steps/Workspace.jsx'
 import './ChatPdf.css'
 
 const POLL_MS = 1000
@@ -192,25 +191,31 @@ export default function ChatPdf() {
   let inputLabel = free ? '1 free question on this document' : 'Ask anything about this document'
   if (used) inputLabel = 'Your free question is used. The next one is part of the $5 plan.'
 
+  const inWorkspace = ['reading', 'ready', 'answer', 'paywall'].includes(step)
+
   return (
-    <>
+    <div className={inWorkspace ? 'workspace' : undefined}>
       <Header />
-      <main className="page">
-        <p className="notice" role="status">{notice}</p>
-        {step === 'loading' && <p className="fine">Loading…</p>}
-        {(step === 'landing' || step === 'signin') && (
-          <Landing signingIn={step === 'signin'} file={file} busy={busy} onFile={pick} onSignIn={signIn} />
-        )}
-        {step === 'reading' && <Reading doc={doc} file={file} onRetry={reset} />}
-        {['ready', 'answer', 'paywall'].includes(step) && (
-          <Chat
-            doc={doc} file={file} exchange={exchange} busy={busy} inputLabel={inputLabel} onAsk={askQuestion}
+      {inWorkspace ? (
+        <main className="workspace-body">
+          <Workspace
+            step={step} doc={doc} file={file} notice={notice} onRetry={reset}
+            exchange={exchange} busy={busy} inputLabel={inputLabel} onAsk={askQuestion}
             lockedQuestion={step === 'paywall' ? lockedQuestion : ''}
             onNotNow={() => setStep(exchange ? 'answer' : 'ready')}
           />
-        )}
-      </main>
-      <Footer />
-    </>
+        </main>
+      ) : (
+        <>
+          <main className="page">
+            <p className="notice" role="status">{notice}</p>
+            {step === 'loading'
+              ? <p className="fine">Loading…</p>
+              : <Landing signingIn={step === 'signin'} file={file} busy={busy} onFile={pick} onSignIn={signIn} />}
+          </main>
+          <Footer />
+        </>
+      )}
+    </div>
   )
 }

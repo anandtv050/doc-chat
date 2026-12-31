@@ -5,7 +5,7 @@
 .message-waiting { color: var(--muted-2); }
 .message-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--muted-2); }
 .message-pages > span { margin-left: 8px; }
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   /* The document is stacked under the chat on a phone, not on the right. */
   .message-pages > span { display: none; }
 }
