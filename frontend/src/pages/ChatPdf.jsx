@@ -14,8 +14,8 @@ const POLL_MS = 1000
 
 /** One page, several steps: loading → landing → signin → reading → ready → answer → paywall. */
 export default function ChatPdf() {
-  const [step, setStep] = useState(api.getToken() ? 'loading' : 'landing')
-  const { me, setMe, refresh } = useMe()
+  const [step, setStep] = useState('loading') // until we know who is signed in
+  const { me, loading, setMe, refresh } = useMe()
   const [file, setFile] = useState(null) // the PDF picked in this browser, if any
   const [doc, setDoc] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -75,24 +75,24 @@ export default function ChatPdf() {
 
   // On arrival (including back from Google): restore the saved file or the existing document.
   useEffect(() => {
-    if (started.current) return // StrictMode runs effects twice; upload only once
+    // Wait for the session check. StrictMode runs effects twice; upload only once.
+    if (loading || started.current) return
     started.current = true
 
     async function start() {
       // Signed out, a fresh load or refresh starts over at the drop box. A held file
       // is only for coming back from Google with a token.
-      if (!api.getToken()) {
+      if (!me) {
         await clearPendingFile().catch(() => {})
         return setStep('landing')
       }
       const pending = await loadPendingFile().catch(() => null)
       if (pending) setFile(pending)
-      await refresh()
       if (pending) await upload(pending)
       else await openExisting()
     }
     start().catch(handleError)
-  }, [upload, openExisting, handleError, refresh])
+  }, [loading, me, upload, openExisting, handleError])
 
   // While the document is being read, ask for progress about once a second.
   const reading = step === 'reading' && doc?.status === 'processing' && Boolean(doc.id)
@@ -148,7 +148,7 @@ export default function ChatPdf() {
   async function pick(picked) {
     setNotice('')
     await clearPendingFile().catch(() => {}) // a file held for an earlier sign-in is out of date
-    if (api.getToken()) return upload(picked)
+    if (me) return upload(picked)
     setFile(picked)
     setStep('signin')
   }
@@ -180,11 +180,11 @@ export default function ChatPdf() {
     const unfreeze = (event) => {
       if (!event.persisted) return
       setBusy(false)
-      if (!api.getToken()) clearPendingFile().catch(() => {}) // came back without signing in
+      if (!me) clearPendingFile().catch(() => {}) // came back without signing in
     }
     window.addEventListener('pageshow', unfreeze)
     return () => window.removeEventListener('pageshow', unfreeze)
-  }, [])
+  }, [me])
 
   const free = me?.plan === 'free'
   const used = free && me.questions_used >= 1

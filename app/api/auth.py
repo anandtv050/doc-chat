@@ -2,16 +2,20 @@ import secrets
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, Cookie, Depends, HTTPException
+from fastapi import APIRouter, Cookie, HTTPException, Response
 from fastapi.responses import RedirectResponse
 
 from app.core.config import (
-    FRONTEND_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI,
+    COOKIE_SECURE, FRONTEND_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI,
+    JWT_EXPIRE_HOURS,
 )
-from app.core.security import create_access_token, verify_google_token
+from app.core.security import SESSION_COOKIE, create_access_token, verify_google_token
 from pipeline.storage.pg_store import get_conn, upsert_google_user
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+# httpOnly: page scripts cannot read the token. Lax: other sites cannot send it with a POST.
+COOKIE_FLAGS = {"httponly": True, "samesite": "lax", "secure": COOKIE_SECURE, "path": "/"}
 
 
 @router.get("/google/login")
@@ -55,7 +59,13 @@ def google_callback(state: str, code: str | None = None, oauth_state: str | None
         user_id, plan = upsert_google_user(conn, info["sub"], info["email"].lower(), info.get("name", ""))
     finally:
         conn.close()
-    # The token goes in the #fragment, which browsers never send to any server.
-    response = RedirectResponse(f"{FRONTEND_URL}/pdf#token={create_access_token(user_id, plan)}", 303)
+    response = RedirectResponse(f"{FRONTEND_URL}/pdf", 303)
+    response.set_cookie(SESSION_COOKIE, create_access_token(user_id, plan),
+                        max_age=JWT_EXPIRE_HOURS * 3600, **COOKIE_FLAGS)
     response.delete_cookie("oauth_state")
     return response
+
+
+@router.post("/logout", status_code=204)
+def logout(response: Response):
+    response.delete_cookie(SESSION_COOKIE, **COOKIE_FLAGS)

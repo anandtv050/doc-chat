@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { LOGIN_URL } from '../api.js'
@@ -9,6 +10,12 @@ import Wordmark from './Wordmark.jsx'
 export default function Header() {
   const { me, loading, signOut } = useMe()
   const free = me?.plan === 'free'
+  const [signOutFailed, setSignOutFailed] = useState(false)
+
+  function onSignOut() {
+    setSignOutFailed(false)
+    signOut().catch(() => setSignOutFailed(true))
+  }
 
   return (
     <header className="header">
@@ -30,7 +37,8 @@ export default function Header() {
               </summary>
               <div className="account-menu">
                 <p className="mono">{me.email}</p>
-                <button type="button" className="link" onClick={signOut}>Sign out</button>
+                <button type="button" className="link" onClick={onSignOut}>Sign out</button>
+                {signOutFailed && <p role="alert">Could not sign out. Try again.</p>}
               </div>
             </details>
           </>
