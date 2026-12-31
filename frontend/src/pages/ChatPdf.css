@@ -1,4 +1,9 @@
-.accent { color: var(--green); }
+.accent { color: var(--green); white-space: nowrap; }
+
+@media (max-width: 639px) {
+  .pdf-title { font-size: 34px; }
+  .pdf-title .accent { display: block; }
+}
 
 .notice { max-width: 640px; margin: 0 auto 12px; text-align: center; font-size: 14px; }
 .notice:empty { margin: 0; }

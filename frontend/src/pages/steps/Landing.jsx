@@ -5,7 +5,7 @@ import SignInBox from '../../components/SignInBox.jsx'
 export default function Landing({ signingIn, file, busy, onFile, onSignIn }) {
   return (
     <>
-      <h1 className="title">Ask your PDF. <span className="accent">Get the page.</span></h1>
+      <h1 className="title pdf-title">Ask your PDF. <span className="accent">Get the page.</span></h1>
       <p className="lede">Drop in a document and ask it anything. Every answer points to the page it came from.</p>
       <section className="card upload-card">
         {signingIn
