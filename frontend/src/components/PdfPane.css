@@ -3,8 +3,8 @@
   background: var(--pane);
 }
 /* offsetTop of each page is measured from here, hence position: relative. */
-.pdf-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 12px; }
+.pdf-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 16px; }
 .pdf-scroll .react-pdf__Document { width: max-content; min-width: 100%; }
-.pdf-page { position: relative; margin: 0 auto 12px; overflow: hidden; background: var(--card); }
+.pdf-page { position: relative; margin: 0 auto 16px; overflow: hidden; background: var(--card); border: 1px solid var(--line); }
 .pdf-page.is-cited::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: 3px; background: var(--highlight); }
 .pdf-pane-note { margin: 24px auto; text-align: center; color: var(--muted-2); font-size: 14px; }

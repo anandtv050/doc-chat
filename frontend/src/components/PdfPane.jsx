@@ -13,9 +13,17 @@ const OPTIONS = {
   standardFontDataUrl: '/assets/pdfjs/standard_fonts/',
   wasmUrl: '/assets/pdfjs/wasm/',
 }
-const PADDING = 12 // around and between pages; matches PdfPane.css
+const GAP = 16 // around and between pages; matches PdfPane.css
+const BORDER = 1 // of each page, on every side
 const MIN_ZOOM = 0.5
 const MAX_ZOOM = 2
+
+function scrollToPage(box, page) {
+  const target = box.querySelector(`[data-page="${page}"]`)
+  if (!target) return
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  box.scrollTo({ top: target.offsetTop - GAP, behavior: still ? 'auto' : 'smooth' })
+}
 
 /** The PDF itself. `file` is used right after an upload; otherwise it is fetched with the token. */
 export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = [], total }) {
@@ -40,7 +48,7 @@ export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = 
   const [visiblePage, setVisiblePage] = useState(1)
   const scroller = useRef(null)
   const position = useRef(0) // how far down we are, 0 to 1
-  const pageWidth = Math.floor(fitWidth * zoom)
+  const pageWidth = Math.max(0, Math.floor(fitWidth * zoom) - 2 * BORDER) // the drawing itself
   const ready = Boolean(ratios && pageWidth > 0)
 
   // Every page gets its true height up front, so scrolling to page N lands on page N.
@@ -79,11 +87,7 @@ export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = 
 
   // Jump to a cited page (also when the same chip is clicked again).
   useEffect(() => {
-    if (!ready) return
-    const target = scroller.current.querySelector(`[data-page="${page}"]`)
-    if (!target) return
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    scroller.current.scrollTo({ top: target.offsetTop - PADDING, behavior: still ? 'auto' : 'smooth' })
+    if (ready) scrollToPage(scroller.current, page)
   }, [ready, page, jump])
 
   function onScroll() {
@@ -96,6 +100,8 @@ export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = 
       if (el.offsetTop > line) break
       now = Number(el.dataset.page)
     }
+    // A short last page may never reach that line: at the very end it is the current one.
+    if (box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 2) now = ratios?.length || now
     setVisiblePage(now)
   }
 
@@ -104,8 +110,9 @@ export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = 
 
   return (
     <section className="pdf-pane" aria-label="Document">
-      <PdfToolbar page={visiblePage} total={ratios?.length || total} zoom={zoom}
-        minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} onZoom={setZoom} />
+      <PdfToolbar page={visiblePage} total={ratios?.length || total}
+        onPage={(n) => scrollToPage(scroller.current, n)}
+        zoom={zoom} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} onZoom={setZoom} />
       <div className="pdf-scroll" ref={scroller} onScroll={onScroll} tabIndex={0}>
         {current.failed && failure}
         {!current.failed && !current.blob && loading}
@@ -114,7 +121,7 @@ export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = 
             onLoadSuccess={measure} loading={loading} error={failure}>
             {ratios?.map((ratio, i) => (
               <div key={i + 1} data-page={i + 1} className={cited.includes(i + 1) ? 'pdf-page is-cited' : 'pdf-page'}
-                style={{ width: pageWidth, height: Math.floor(pageWidth * ratio) }}>
+                style={{ width: pageWidth + 2 * BORDER, height: Math.floor(pageWidth * ratio) + 2 * BORDER }}>
                 {near.has(i + 1) && (
                   <Page pageNumber={i + 1} width={pageWidth} loading={null}
                     renderTextLayer={false} renderAnnotationLayer={false}

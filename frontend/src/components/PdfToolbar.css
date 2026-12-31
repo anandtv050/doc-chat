@@ -1,8 +1,8 @@
 .pdf-toolbar {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px;
+  height: 40px; padding: 0 8px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px;
 }
-.pdf-toolbar-zoom { display: flex; align-items: center; }
-.pdf-toolbar button { min-width: 44px; min-height: 44px; padding: 0 8px; background: none; border: 0; }
+.pdf-toolbar-group { display: flex; align-items: center; gap: 4px; }
+.pdf-toolbar button { min-width: 40px; height: 39px; padding: 0 8px; background: none; border: 0; }
 .pdf-toolbar button:hover:not(:disabled) { color: var(--ink); }
-.pdf-toolbar button:disabled { color: var(--muted-2); opacity: 0.5; }
+.pdf-toolbar button:disabled { opacity: 0.4; }
