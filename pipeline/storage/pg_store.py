@@ -160,11 +160,35 @@ def record_usage(conn, user_id: str, kind: str, model: str, tokens_in: int, toke
 
 
 def list_messages(conn, user_id: str, document_id: str):
-    """(role, text, pages) of this user's conversation about a document, oldest first."""
+    """(id, role, text, pages, my_rating) of this user's conversation about a document, oldest first."""
     return conn.execute(
-        "SELECT role, text, pages FROM messages WHERE user_id = %s AND document_id = %s ORDER BY id",
+        "SELECT m.id, m.role, m.text, m.pages, f.rating FROM messages m "
+        "LEFT JOIN message_feedback f ON f.message_id = m.id AND f.user_id = m.user_id "
+        "WHERE m.user_id = %s AND m.document_id = %s ORDER BY m.id",
         (user_id, document_id),
     ).fetchall()
+
+
+def get_answer_document(conn, user_id: str, message_id: int) -> str | None:
+    """The document id, if this is one of this user's assistant messages."""
+    row = conn.execute(
+        "SELECT document_id FROM messages WHERE id = %s AND user_id = %s AND role = 'assistant'",
+        (message_id, user_id),
+    ).fetchone()
+    return str(row[0]) if row else None
+
+
+def save_feedback(conn, user_id: str, message_id: int, rating: int, reason: str | None, comment: str | None):
+    conn.execute(
+        "INSERT INTO message_feedback (message_id, user_id, rating, reason, comment) "
+        "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (message_id, user_id) DO UPDATE SET "
+        "rating = EXCLUDED.rating, reason = EXCLUDED.reason, comment = EXCLUDED.comment, updated_at = now()",
+        (message_id, user_id, rating, reason, comment),
+    )
+
+
+def delete_feedback(conn, user_id: str, message_id: int):
+    conn.execute("DELETE FROM message_feedback WHERE message_id = %s AND user_id = %s", (message_id, user_id))
 
 
 def mark_document_ready(conn, document_id: str, page_count: int):

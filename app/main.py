@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, chat, documents, me, plans
+from app.api import auth, chat, documents, me, messages, plans
 from pipeline.storage.pg_store import get_conn, init_db
 
 DIST = Path(__file__).parent.parent / "frontend" / "dist"
@@ -17,6 +17,7 @@ app.include_router(documents.router)
 app.include_router(chat.router)
 app.include_router(me.router)
 app.include_router(plans.router)
+app.include_router(messages.router)
 
 
 @app.get("/health")

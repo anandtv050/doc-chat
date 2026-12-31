@@ -66,8 +66,8 @@ def document(document_id: UUID, user_id: str = Depends(current_user_id), conn=De
 @router.get("/{document_id}/messages")
 def document_messages(document_id: UUID, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
     owned_document(conn, user_id, document_id)
-    return [{"role": role, "text": text, "pages": pages or []}
-            for role, text, pages in list_messages(conn, user_id, str(document_id))]
+    return [{"id": message_id, "role": role, "text": text, "pages": pages or [], "my_rating": rating}
+            for message_id, role, text, pages, rating in list_messages(conn, user_id, str(document_id))]
 
 
 @router.get("/{document_id}/file")
