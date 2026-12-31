@@ -1,24 +1,23 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
-from app.core.plans import get_plan, next_plan
+from app.core.entitlements import get_entitlements
+from app.core.plans import next_plan
 from app.core.security import current_user_id, optional_user_id
 from app.db.session import get_db
-from pipeline.storage.pg_store import count_documents, get_user
+from pipeline.storage.pg_store import get_user
 
 router = APIRouter(tags=["me"])
 
 
 @router.get("/me")
 def me(user_id: str = Depends(current_user_id), conn=Depends(get_db)):
-    user = get_user(conn, user_id)
-    if not user:
-        raise HTTPException(401, "User no longer exists")
-    email, name, plan, questions_used = user
-    current = get_plan(conn, plan)
-    return {"email": email, "name": name, "plan": current["id"], "plan_name": current["name"],
-            "limits": {key: current[key] for key in ("documents", "questions", "max_file_mb")},
-            "upgrade": next_plan(conn, current["id"]),
-            "documents_used": count_documents(conn, user_id), "questions_used": questions_used}
+    entitlements = get_entitlements(conn, user_id)  # 401 if the user no longer exists
+    email, name = get_user(conn, user_id)[:2]
+    plan = entitlements["plan"]
+    return {"email": email, "name": name, "plan": plan["id"], "plan_name": plan["name"],
+            "limits": entitlements["limits"], "upgrade": next_plan(conn, plan["id"]),
+            "documents_used": entitlements["used"]["documents"],
+            "questions_used": entitlements["used"]["questions"]}
 
 
 @router.get("/auth/session")
