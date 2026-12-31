@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import { LOGIN_URL } from '../api.js'
+import { outOfQuestions } from '../plans.js'
 import { useMe } from '../useMe.js'
 import AccountMenu from './AccountMenu.jsx'
 import FileName from './FileName.jsx'
@@ -14,6 +15,7 @@ import Wordmark from './Wordmark.jsx'
 export default function Header({ workspace }) {
   const { me, loading } = useMe()
   const free = me?.plan === 'free'
+  const used = outOfQuestions(me)
 
   return (
     <header className={workspace ? 'header is-workspace' : 'header'}>
@@ -29,7 +31,7 @@ export default function Header({ workspace }) {
         {!loading && !me && <a href={LOGIN_URL}>Sign in</a>}
         {free && (
           <span className="header-counter header-extra mono">
-            {me.questions_used >= 1 ? 'Free question used' : '1 free question'}
+            {used ? 'Free question used' : '1 free question'}
           </span>
         )}
         {me && <AccountMenu onNewDocument={workspace?.onNewDocument} />}

@@ -3,8 +3,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import * as api from '../api.js'
 import Footer from '../components/Footer.jsx'
 import Header from '../components/Header.jsx'
+import InputHint from '../components/InputHint.jsx'
 import { loadAnswer, saveAnswer } from '../lastAnswer.js'
 import { clearPendingFile, loadPendingFile, savePendingFile } from '../pendingFile.js'
+import { planOf } from '../plans.js'
 import { useMe } from '../useMe.js'
 import Landing from './steps/Landing.jsx'
 import Workspace from './steps/Workspace.jsx'
@@ -20,7 +22,7 @@ export default function ChatPdf() {
   const [doc, setDoc] = useState(null)
   const [busy, setBusy] = useState(false)
   const [lockedQuestion, setLockedQuestion] = useState('') // waiting behind the paywall
-  const [upgrade, setUpgrade] = useState(false) // "New document" on the free plan
+  const [upgrade, setUpgrade] = useState(null) // paywall opened by hand: 'plan' or 'documents'
   const [notice, setNotice] = useState('')
   const [exchange, setExchange] = useState(null) // { question, answer, pages }
   const started = useRef(false)
@@ -173,13 +175,13 @@ export default function ChatPdf() {
     setDoc(null)
     setExchange(null)
     setNotice('')
-    setUpgrade(false)
+    setUpgrade(null)
     setStep('landing')
   }
 
   /** A failed upload does not count, so only a readable document uses up the free one. */
   function newDocument() {
-    if (me?.plan === 'free' && doc.status !== 'failed') setUpgrade(true)
+    if (planOf(me).documents !== null && doc.status !== 'failed') setUpgrade('documents')
     else reset()
   }
 
@@ -194,11 +196,6 @@ export default function ChatPdf() {
     return () => window.removeEventListener('pageshow', unfreeze)
   }, [me])
 
-  const free = me?.plan === 'free'
-  const used = free && me.questions_used >= 1
-  let inputLabel = free ? '1 free question on this document' : 'Ask anything about this document'
-  if (used) inputLabel = 'Your free question is used. The next one is part of the $5 plan.'
-
   const inWorkspace = ['reading', 'ready', 'answer', 'paywall'].includes(step)
 
   return (
@@ -210,8 +207,9 @@ export default function ChatPdf() {
         <main className="workspace-body">
           <Workspace
             step={step} doc={doc} file={file} notice={notice} onRetry={reset}
-            upgrade={upgrade} onCloseUpgrade={() => setUpgrade(false)}
-            exchange={exchange} busy={busy} inputLabel={inputLabel} onAsk={askQuestion}
+            upgrade={upgrade} onCloseUpgrade={() => setUpgrade(null)}
+            exchange={exchange} busy={busy} onAsk={askQuestion}
+            hint={<InputHint me={me} onUpgrade={() => setUpgrade('plan')} />}
             lockedQuestion={step === 'paywall' ? lockedQuestion : ''}
             onNotNow={() => setStep(exchange ? 'answer' : 'ready')}
           />

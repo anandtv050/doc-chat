@@ -1,5 +1,8 @@
 .chat-input { display: flex; flex-direction: column; gap: 8px; }
-.chat-input label { color: var(--muted-2); }
+.input-hint { color: var(--muted-2); }
+.input-used { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; font-size: 14px; color: var(--ink); }
+.input-used button { min-height: 32px; padding: 0 4px; background: none; border: 0; color: var(--green); font-weight: 600; }
+.input-used button:hover { color: var(--green-hover); text-decoration: underline; }
 .chat-input-row { display: flex; gap: 8px; }
 .chat-input input {
   flex: 1; min-width: 0; min-height: 44px; padding: 0 12px;

@@ -31,7 +31,7 @@ export default function Workspace({ step, doc, file, notice, onRetry, upgrade, o
         {step === 'reading' ? (
           <>
             <Reading doc={doc} onRetry={onRetry} />
-            {upgrade && <div className="chat-foot"><PaywallCard onClose={onCloseUpgrade} /></div>}
+            {upgrade && <div className="chat-foot"><PaywallCard documents={upgrade === 'documents'} onClose={onCloseUpgrade} /></div>}
           </>
         ) : (
           <Chat doc={doc} onPage={showPage} upgrade={upgrade} onCloseUpgrade={onCloseUpgrade} {...chat} />

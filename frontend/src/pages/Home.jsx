@@ -3,6 +3,7 @@ import Header from '../components/Header.jsx'
 import ToolCard from '../components/ToolCard.jsx'
 import { ConnectIcon, FilesIcon, PdfIcon, RowsIcon, SummaryIcon, TableIcon } from '../components/icons.jsx'
 import './Home.css'
+import { allowance, PLANS } from '../plans.js'
 
 const TOOLS = [
   { title: 'Chat with PDF', icon: <PdfIcon />, to: '/pdf', text: 'Ask a question and get the answer with the page it came from.' },
@@ -23,7 +24,7 @@ export default function Home() {
         <section className="tool-grid" aria-label="Tools">
           {TOOLS.map((tool) => <ToolCard key={tool.title} {...tool} />)}
         </section>
-        <p className="fine">1 document and 1 question free · private to your account · never used for training</p>
+        <p className="fine">{allowance(PLANS.free)} free · private to your account · never used for training</p>
       </main>
       <Footer />
     </>

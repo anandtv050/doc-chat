@@ -1,7 +1,14 @@
 import { Link } from 'react-router-dom'
 
 import Header from '../components/Header.jsx'
+import { allowance, PLANS } from '../plans.js'
 import './HowItWorks.css'
+
+const DETAILS = {
+  free: `${allowance(PLANS.free)}.`,
+  plus: 'Unlimited questions and more documents. Cancel anytime. Coming soon.',
+  pro: 'Details coming soon.',
+}
 
 export default function HowItWorks() {
   return (
@@ -22,16 +29,13 @@ export default function HowItWorks() {
 
         <h2 id="pricing">Plans</h2>
         <div className="plans">
-          <section className="plan">
-            <h3>Free</h3>
-            <p className="plan-price">$0</p>
-            <p>1 document and 1 question.</p>
-          </section>
-          <section className="plan">
-            <h3>Pro</h3>
-            <p className="plan-price">$5 / month</p>
-            <p>Unlimited questions and more documents. Cancel anytime. Coming soon.</p>
-          </section>
+          {Object.entries(PLANS).map(([id, plan]) => (
+            <section className="plan" key={id}>
+              <h3>{plan.name}</h3>
+              <p className="plan-price">{plan.price ? `$${plan.price} / month` : '$0'}</p>
+              <p>{DETAILS[id]}</p>
+            </section>
+          ))}
         </div>
         <p><Link to="/" className="link">Back to Home</Link></p>
       </main>
