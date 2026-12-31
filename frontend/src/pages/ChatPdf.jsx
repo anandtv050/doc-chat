@@ -13,7 +13,7 @@ import './ChatPdf.css'
 
 const POLL_MS = 1000
 
-/** One page, several steps: loading → landing → signin → reading → ready → answer → paywall. */
+/** One page, several steps: loading → landing → picked → signin → reading → ready → answer → paywall. */
 export default function ChatPdf() {
   const [step, setStep] = useState(api.getToken() ? 'loading' : 'landing')
   const { me, setMe, refresh } = useMe()
@@ -68,8 +68,10 @@ export default function ChatPdf() {
         setNotice('The free plan covers one document. This is the one you already uploaded.')
       } else {
         // Keep the saved file on 401 so it uploads after signing in again.
-        if (error.status === 400 || error.status === 413) await clearPendingFile()
-        if (error.status !== 401) setStep('landing')
+        const rejected = error.status === 400 || error.status === 413
+        if (rejected) await clearPendingFile()
+        // Anything else (offline, server error) keeps the file so "Continue" can retry.
+        if (error.status !== 401) setStep(rejected ? 'landing' : 'picked')
         handleError(error)
       }
     } finally {
@@ -85,7 +87,7 @@ export default function ChatPdf() {
     async function start() {
       const pending = await loadPendingFile().catch(() => null)
       if (pending) setFile(pending)
-      if (!api.getToken()) return setStep(pending ? 'signin' : 'landing')
+      if (!api.getToken()) return setStep(pending ? 'picked' : 'landing')
       await refresh()
       if (pending) await upload(pending)
       else await openExisting()
@@ -147,10 +149,14 @@ export default function ChatPdf() {
   async function pick(picked) {
     setNotice('')
     setFile(picked)
-    if (api.getToken()) return upload(picked)
+    setStep((current) => (current === 'signin' ? 'signin' : 'picked'))
+    // Signed out: hold it now, so a refresh or the header's "Sign in" keeps the choice.
+    if (!api.getToken()) await savePendingFile(picked).catch(() => {})
+  }
+
+  function proceed() {
+    if (api.getToken()) return upload(file)
     setStep('signin')
-    // Saved now as well as on "Continue", so a refresh keeps the choice.
-    await savePendingFile(picked).catch(() => {})
   }
 
   async function signIn() {
@@ -192,8 +198,8 @@ export default function ChatPdf() {
       <main className="page">
         <p className="notice" role="status">{notice}</p>
         {step === 'loading' && <p className="fine">Loading…</p>}
-        {(step === 'landing' || step === 'signin') && (
-          <Landing signingIn={step === 'signin'} file={file} busy={busy} onFile={pick} onSignIn={signIn} />
+        {['landing', 'picked', 'signin'].includes(step) && (
+          <Landing step={step} file={file} busy={busy} onFile={pick} onContinue={proceed} onSignIn={signIn} />
         )}
         {step === 'reading' && <Reading doc={doc} file={file} onRetry={reset} />}
         {['ready', 'answer', 'paywall'].includes(step) && (
