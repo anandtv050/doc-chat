@@ -2,12 +2,15 @@
 
     python -m unittest tests.test_safety
 """
+import logging
+import re
 import tempfile
 import unittest
 from pathlib import Path
 
 import pymupdf
 
+from app.core.logs import NoQueryStrings
 from pipeline.generation.safety import NOT_FOUND, escape, is_not_found, wrap
 from pipeline.ingestion.pdf_loader import load_pdf
 
@@ -55,6 +58,22 @@ class FrontendTest(unittest.TestCase):
         found = [f"{path.name}: {word}" for path in source.rglob("*.js*")
                  for word in unsafe if word in path.read_text(encoding="utf-8")]
         self.assertEqual(found, [])
+
+
+class LogTest(unittest.TestCase):
+    def test_the_server_code_does_not_print(self):
+        root = Path(__file__).parent.parent
+        found = [str(path.relative_to(root)) for folder in ("app", "pipeline")
+                 for path in (root / folder).rglob("*.py")
+                 if re.search(r"^\s*print\(", path.read_text(encoding="utf-8"), re.M)]
+        self.assertEqual(found, [])
+
+    def test_query_strings_stay_out_of_the_access_log(self):
+        record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, '%s - "%s %s HTTP/%s" %d',
+                                   ("1.2.3.4", "GET", "/auth/google/callback?code=SECRET", "1.1", 303), None)
+        NoQueryStrings().filter(record)
+        self.assertNotIn("SECRET", record.getMessage())
+        self.assertIn("/auth/google/callback", record.getMessage())
 
 
 if __name__ == "__main__":

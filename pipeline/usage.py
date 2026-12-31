@@ -1,6 +1,10 @@
 """Writes usage_events, one row per model call."""
+import logging
+
 from pipeline.pricing import cost_usd
 from pipeline.storage.pg_store import record_usage
+
+log = logging.getLogger("docchat.usage")
 
 
 def log_call(conn, user_id: str, kind: str, model: str, tokens_in: int = 0, tokens_out: int = 0, **details):
@@ -12,7 +16,7 @@ def log_call(conn, user_id: str, kind: str, model: str, tokens_in: int = 0, toke
         record_usage(conn, user_id, kind, model, tokens_in, tokens_out,
                      cost_usd(model, tokens_in, tokens_out), **details)
     except Exception as e:
-        print("USAGE LOG FAILED:", kind, user_id, e)
+        log.warning("kind=%s user=%s usage_not_logged error=%s", kind, user_id, type(e).__name__)
 
 
 def log_failure(conn, user_id: str, kind: str, model: str, error: Exception, **details):
@@ -21,4 +25,4 @@ def log_failure(conn, user_id: str, kind: str, model: str, error: Exception, **d
         record_usage(conn, user_id, kind, model, 0, 0, 0,
                      error=f"{type(error).__name__}: {error}"[:500], **details)
     except Exception as e:
-        print("USAGE LOG FAILED:", kind, user_id, e)
+        log.warning("kind=%s user=%s usage_not_logged error=%s", kind, user_id, type(e).__name__)

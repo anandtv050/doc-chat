@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
@@ -16,6 +18,7 @@ from pipeline.usage import log_call, log_failure
 router = APIRouter(tags=["chat"])
 
 MAX_QUESTION_CHARS = 1000
+log = logging.getLogger("docchat.chat")
 
 
 class AskRequest(BaseModel):
@@ -67,6 +70,7 @@ def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(
     except BaseException:
         release_usage(conn, user_id, period, QUESTIONS)  # not answered: give it back
         raise
+    log.info("user=%s message=%s model_called=%s", user_id, message_id, result.get("llm_called"))
     if is_not_found(result["answer"]):
         release_usage(conn, user_id, period, QUESTIONS)  # nothing found: not counted
     return {**result, "message_id": message_id}
@@ -77,4 +81,4 @@ def record_sources(conn, message_id: int, sources: list[dict]):
     try:
         save_sources(conn, message_id, sources)
     except Exception as e:
-        print("SOURCES NOT SAVED:", message_id, e)
+        log.warning("message=%s sources_not_saved error=%s", message_id, type(e).__name__)
