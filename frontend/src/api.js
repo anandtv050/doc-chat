@@ -41,6 +41,16 @@ export function uploadDocument(file) {
   return json('/documents', { method: 'POST', body: form })
 }
 
+const sendJson = (method, path, body) =>
+  request(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+/** feedback: { rating: 1 | -1, reason?, comment? } */
+export const setFeedback = (messageId, feedback) => sendJson('PUT', `/messages/${messageId}/feedback`, feedback)
+export const clearFeedback = (messageId) => request(`/messages/${messageId}/feedback`, { method: 'DELETE' })
+/** kind: 'citation_click' | 'copy'. Only for our numbers, so a failure is ignored. */
+export const logEvent = (messageId, kind) =>
+  sendJson('POST', `/messages/${messageId}/events`, { kind }).catch(() => {})
+
 export const ask = (question, documentId) =>
   json('/ask', {
     method: 'POST',

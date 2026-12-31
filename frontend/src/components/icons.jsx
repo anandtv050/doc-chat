@@ -16,3 +16,5 @@ export const ConnectIcon = () => <Icon><circle cx="6" cy="12" r="2.5" /><circle 
 export const UploadIcon = ({ size }) => <Icon size={size}><path d="M12 16V5M7 10l5-5 5 5" /><path d="M5 19h14" /></Icon>
 export const ArrowIcon = () => <Icon><path d="M5 12h14M13 6l6 6-6 6" /></Icon>
 export const SendIcon = () => <Icon><path d="M12 19V5M6 11l6-6 6 6" /></Icon>
+export const ThumbUpIcon = () => <Icon size={18}><path d="M7 11v9H4v-9zM7 11l4-7c1.500 0 2.5 1 2.500 2.500V9h5a2 2 0 0 1 2 2.300l-1.200 7a2 2 0 0 1-2 1.700H7" /></Icon>
+export const ThumbDownIcon = () => <Icon size={18}><path d="M7 13V4H4v9zM7 13l4 7c1.500 0 2.500-1 2.500-2.500V15h5a2 2 0 0 0 2-2.300l-1.200-7a2 2 0 0 0-2-1.700H7" /></Icon>

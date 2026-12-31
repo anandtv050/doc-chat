@@ -133,7 +133,7 @@ export default function ChatPdf() {
     setStep('answer')
     try {
       const result = await api.ask(question, doc.id)
-      setMessages([...asked, { role: 'assistant', text: result.answer, pages: result.pages }])
+      setMessages([...asked, { role: 'assistant', id: result.message_id, text: result.answer, pages: result.pages }])
       refresh().catch(() => {}) // update the counter without delaying the page jump
       return result
     } catch (error) {
