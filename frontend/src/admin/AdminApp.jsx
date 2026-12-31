@@ -3,6 +3,7 @@ import { NavLink, Route, Routes } from 'react-router-dom'
 import Wordmark from '../components/Wordmark.jsx'
 import NotFound from '../pages/NotFound.jsx'
 import './admin.css'
+import Audit from './Audit.jsx'
 import Documents from './Documents.jsx'
 import FeedbackList from './FeedbackList.jsx'
 import UserDetail from './UserDetail.jsx'
@@ -14,6 +15,7 @@ const PAGES = [
   { path: '/users', label: 'Users', element: <Users /> },
   { path: '/feedback', label: 'Feedback', element: <FeedbackList /> },
   { path: '/documents', label: 'Documents', element: <Documents /> },
+  { path: '/audit', label: 'Audit', element: <Audit /> },
 ]
 
 export default function AdminApp() {

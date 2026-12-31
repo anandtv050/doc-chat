@@ -7,6 +7,7 @@ from app.api.admin.user_detail import router as user_detail_router
 from app.api.admin.actions import router as actions_router
 from app.api.admin.feedback import router as feedback_router
 from app.api.admin.documents import router as documents_router
+from app.api.admin.audit import router as audit_router
 from app.core.security import require_admin
 
 router = APIRouter(prefix="/api/3eye", dependencies=[Depends(require_admin)])
@@ -24,3 +25,4 @@ router.include_router(user_detail_router)
 router.include_router(actions_router)
 router.include_router(feedback_router)
 router.include_router(documents_router)
+router.include_router(audit_router)
