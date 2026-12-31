@@ -8,6 +8,7 @@ from pipeline.generation.answer import answer
 from pipeline.storage.pg_store import (
     QUESTIONS, list_documents, release_usage, reserve_usage, save_exchange,
 )
+from pipeline.usage import log_call
 
 router = APIRouter(tags=["chat"])
 
@@ -30,9 +31,18 @@ def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(
         if not ids:
             raise HTTPException(400, "No ready documents to search")
         result = answer(conn, body.question, user_id, ids)
+        usage = result.pop("usage", None)  # None when no model was called
         # History belongs to one document; the web app always asks about exactly one.
-        if len(ids) == 1:
-            save_exchange(conn, user_id, ids[0], body.question, result["answer"], result["pages"])
+        document_id, message_id = (ids[0] if len(ids) == 1 else None), None
+        try:
+            if document_id:
+                message_id = save_exchange(conn, user_id, document_id, body.question,
+                                           result["answer"], result["pages"])
+        finally:  # the call is paid for even if saving the history failed
+            if usage:
+                log_call(conn, user_id, "question", usage.model, usage.tokens_in, usage.tokens_out,
+                         latency_ms=usage.latency_ms, document_id=document_id,
+                         message_id=message_id, period_start=period)
     except BaseException:
         release_usage(conn, user_id, period, QUESTIONS)  # not answered: give it back
         raise

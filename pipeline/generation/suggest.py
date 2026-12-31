@@ -57,10 +57,13 @@ def parse_questions(reply: str) -> list[str]:
             if q.endswith("?") and len(q) <= MAX_CHARS and len(q.split()) <= MAX_WORDS]
 
 
-def suggest_questions(conn, chunks: list[Chunk], user_id: str, document_id: str) -> list[str]:
-    """Up to 3 questions the document can answer. One LLM call."""
+def suggest_questions(conn, chunks: list[Chunk], user_id: str, document_id: str, on_reply=None) -> list[str]:
+    """Up to 3 questions the document can answer. One LLM call, reported to on_reply."""
     excerpts = "\n\n---\n\n".join(c.text[:1500] for c in sample_chunks(chunks))
-    candidates = parse_questions(chat(PROMPT, excerpts, timeout=TIMEOUT_SECONDS))
+    reply = chat(PROMPT, excerpts, timeout=TIMEOUT_SECONDS)
+    if on_reply:
+        on_reply(reply)  # before parsing: the call is paid for even if the reply is unusable
+    candidates = parse_questions(reply.text)
 
     # answer() refuses questions below MIN_SIMILARITY, so only offer ones that pass it:
     # a suggestion must not use up the free question on "not found".

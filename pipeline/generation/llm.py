@@ -1,4 +1,6 @@
 import os
+import time
+from dataclasses import dataclass
 
 from dotenv import load_dotenv
 from openai import AzureOpenAI
@@ -13,12 +15,30 @@ client = AzureOpenAI(
 DEPLOYMENT = os.environ["AZURE_OPENAI_CHAT_DEPLOYMENT"]
 
 
-def chat(system: str, user: str, timeout: float | None = None) -> str:
+@dataclass
+class Reply:
+    """What one chat call returned, and what it used."""
+    text: str
+    model: str
+    tokens_in: int
+    tokens_out: int
+    latency_ms: int
+
+
+def chat(system: str, user: str, timeout: float | None = None) -> Reply:
     """`timeout` (seconds) is a hard limit: no retries. Default: the SDK's own."""
     api = client.with_options(timeout=timeout, max_retries=0) if timeout else client
+    started = time.perf_counter()
     response = api.chat.completions.create(
         model=DEPLOYMENT,
         temperature=0,
         messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
     )
-    return response.choices[0].message.content
+    usage = response.usage
+    return Reply(
+        text=response.choices[0].message.content,
+        model=response.model or DEPLOYMENT,
+        tokens_in=usage.prompt_tokens if usage else 0,
+        tokens_out=usage.completion_tokens if usage else 0,
+        latency_ms=round((time.perf_counter() - started) * 1000),
+    )

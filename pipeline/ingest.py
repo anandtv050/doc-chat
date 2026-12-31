@@ -1,11 +1,14 @@
-from pipeline.chunking.token_splitter import split_pages
-from pipeline.embedding.embedder import embed_texts
+import time
+
+from pipeline.chunking.token_splitter import encoder, split_pages
+from pipeline.embedding.embedder import MODEL_NAME, embed_texts
 from pipeline.generation.suggest import suggest_questions
 from pipeline.ingestion.pdf_loader import load_pdf
 from pipeline.storage.pg_store import (
     DOCUMENTS, get_conn, mark_document_failed, mark_document_ready, release_usage,
     save_chunks, save_suggestions, set_progress,
 )
+from pipeline.usage import log_call
 
 
 def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None) -> None:
@@ -26,15 +29,25 @@ def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None) -> 
         for chunk in chunks:
             by_page.setdefault(chunk.page_number, []).append(chunk.text)
         vectors = []
+        started = time.perf_counter()
         for page in pages:
             if page.page_number in by_page:
                 vectors += embed_texts(by_page[page.page_number])
             set_progress(conn, document_id, page.page_number, len(pages))
+        log_call(conn, user_id, "embedding", MODEL_NAME.split("/")[-1],
+                 tokens_in=sum(len(encoder.encode(chunk.text)) for chunk in chunks),
+                 latency_ms=round((time.perf_counter() - started) * 1000),
+                 document_id=document_id, period_start=period_start)
         save_chunks(conn, user_id, chunks, vectors)
+
+        def log_suggestions(reply):
+            log_call(conn, user_id, "suggestions", reply.model, reply.tokens_in, reply.tokens_out,
+                     latency_ms=reply.latency_ms, document_id=document_id, period_start=period_start)
 
         # Suggestions are a nice extra: a failure here must not fail the document.
         try:
-            save_suggestions(conn, document_id, suggest_questions(conn, chunks, user_id, document_id))
+            questions = suggest_questions(conn, chunks, user_id, document_id, on_reply=log_suggestions)
+            save_suggestions(conn, document_id, questions)
         except Exception as e:
             print("SUGGESTIONS FAILED:", document_id, e)
         mark_document_ready(conn, document_id, len(pages))

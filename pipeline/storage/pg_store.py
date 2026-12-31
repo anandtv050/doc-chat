@@ -118,12 +118,32 @@ def save_suggestions(conn, document_id: str, questions: list[str]):
 
 
 def save_exchange(conn, user_id: str, document_id: str, question: str, reply: str, pages: list[int]):
-    """A question and its answer, in that order."""
-    conn.execute(
+    """A question and its answer, in that order. Returns the answer's message id."""
+    rows = conn.execute(
         "INSERT INTO messages (user_id, document_id, role, text, pages) "
-        "VALUES (%s, %s, 'user', %s, '[]'), (%s, %s, 'assistant', %s, %s)",
+        "VALUES (%s, %s, 'user', %s, '[]'), (%s, %s, 'assistant', %s, %s) RETURNING id, role",
         (user_id, document_id, question, user_id, document_id, reply, Jsonb(pages)),
-    )
+    ).fetchall()
+    return next(message_id for message_id, role in rows if role == "assistant")
+
+
+def record_usage(conn, user_id: str, kind: str, model: str, tokens_in: int, tokens_out: int, cost: float,
+                 latency_ms: int | None = None, document_id: str | None = None,
+                 message_id: int | None = None, period_start=None):
+    """One usage_events row, and its cost added to the period's counter, together."""
+    with conn.transaction():
+        conn.execute(
+            "INSERT INTO usage_events (user_id, document_id, message_id, kind, model, tokens_in, "
+            "tokens_out, cost_usd, latency_ms) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (user_id, document_id, message_id, kind, model, tokens_in, tokens_out, cost, latency_ms),
+        )
+        if period_start:
+            conn.execute(
+                "INSERT INTO usage_counters (user_id, period_start, cost_usd) VALUES (%s, %s, %s) "
+                "ON CONFLICT (user_id, period_start) DO UPDATE SET "
+                "cost_usd = usage_counters.cost_usd + EXCLUDED.cost_usd, updated_at = now()",
+                (user_id, period_start, cost),
+            )
 
 
 def list_messages(conn, user_id: str, document_id: str):

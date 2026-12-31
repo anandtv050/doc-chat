@@ -36,7 +36,8 @@ def answer(conn, question: str, user_id: str, document_ids: list[str]) -> dict:
     results = hybrid_search(conn, question, user_id, document_ids, top_k=TOP_K)
     context = "\n\n".join(f"[page {row[1]}]\n{row[2]}" for row, _ in results)
 
-    reply = chat(SYSTEM_PROMPT, f"Context:\n{context}\n\nQuestion: {question}")
+    called = chat(SYSTEM_PROMPT, f"Context:\n{context}\n\nQuestion: {question}")
+    reply = called.text
     cited_pages = extract_pages(reply)
     if NOT_FOUND in reply:
         cited_pages = []
@@ -45,4 +46,5 @@ def answer(conn, question: str, user_id: str, document_ids: list[str]) -> dict:
         "pages": cited_pages,
         "top_score": round(top[0][3], 3),
         "llm_called": True,
+        "usage": called,  # for the usage log; not sent to the client
     }
