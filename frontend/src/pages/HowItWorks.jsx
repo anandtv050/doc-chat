@@ -26,6 +26,7 @@ export default function HowItWorks() {
 
         <h2 id="privacy">Privacy</h2>
         <p>Your files are private to your account. Your documents are never used for training.</p>
+        <p>We may review answers you rate (thumbs up or down) to improve the product.</p>
 
         <h2 id="pricing">Plans</h2>
         <div className="plans">

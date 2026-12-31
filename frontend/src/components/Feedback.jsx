@@ -69,6 +69,7 @@ export default function Feedback({ messageId, initial }) {
               </button>
             ))}
           </div>
+          <p className="feedback-privacy">We may review answers you rate (thumbs up or down) to improve the product.</p>
           <div className="feedback-send">
             <input value={comment} onChange={(e) => setComment(e.target.value)} maxLength={500}
               placeholder="Add a comment (optional)" aria-label="Comment (optional)" />
