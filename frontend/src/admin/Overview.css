@@ -1,0 +1,9 @@
+.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin: 0; }
+.stats div { padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.stats dt { color: var(--muted); font-size: 13px; }
+.stats dd { margin: 4px 0 0; font-size: 22px; }
+.bars { list-style: none; margin: 0; padding: 0; max-width: 720px; }
+.bars li { display: grid; grid-template-columns: 96px 1fr 80px; align-items: center; gap: 12px; padding: 2px 0; }
+.bars li > :last-child { text-align: right; }
+.bar { height: 10px; background: var(--line-soft); }
+.bar span { display: block; height: 100%; background: var(--green); }

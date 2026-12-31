@@ -3,8 +3,10 @@ import { NavLink, Route, Routes } from 'react-router-dom'
 import Wordmark from '../components/Wordmark.jsx'
 import NotFound from '../pages/NotFound.jsx'
 import './admin.css'
+import Overview from './Overview.jsx'
 
 const PAGES = [
+  { path: '', label: 'Overview', element: <Overview /> },
 ]
 
 export default function AdminApp() {
