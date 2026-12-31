@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from 'react'
 
 import PaywallCard from '../../components/PaywallCard.jsx'
+import SplitDivider from '../../components/SplitDivider.jsx'
+import { useSplit } from '../../useSplit.js'
 import Chat from './Chat.jsx'
 import Reading from './Reading.jsx'
 import './Workspace.css'
@@ -14,6 +16,7 @@ const PdfPane = lazy(() => import('../../components/PdfPane.jsx'))
  */
 export default function Workspace({ step, doc, file, notice, onRetry, upgrade, onCloseUpgrade, ...chat }) {
   const [view, setView] = useState({ page: chat.exchange?.pages?.[0] || 1, jump: 0 })
+  const [chatShare, setChatShare] = useSplit()
   const showPage = (page) => setView(({ jump }) => ({ page, jump: jump + 1 }))
 
   return (
@@ -22,7 +25,8 @@ export default function Workspace({ step, doc, file, notice, onRetry, upgrade, o
         <PdfPane documentId={doc.id} file={file} page={view.page} jump={view.jump}
           cited={chat.exchange?.pages} total={doc.page_count} />
       </Suspense>
-      <section className="chat-pane" aria-label="Conversation">
+      <SplitDivider share={chatShare} onChange={setChatShare} />
+      <section className="chat-pane" aria-label="Conversation" style={{ '--chat-share': `${chatShare * 100}%` }}>
         <p className="notice" role="status">{notice}</p>
         {step === 'reading' ? (
           <>

@@ -62,9 +62,15 @@ export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = 
   }
 
   useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setFitWidth(entry.contentRect.width))
+    let timer
+    let first = true
+    const observer = new ResizeObserver(([entry]) => {
+      clearTimeout(timer)
+      timer = setTimeout(() => setFitWidth(entry.contentRect.width), first ? 0 : 120)
+      first = false
+    })
     observer.observe(scroller.current)
-    return () => observer.disconnect()
+    return () => { observer.disconnect(); clearTimeout(timer) }
   }, [])
 
   // Draw only pages on or near the screen: a long PDF would otherwise use too much memory.

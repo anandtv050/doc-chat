@@ -1,5 +1,5 @@
 .message { display: flex; flex-direction: column; gap: 12px; }
-.message p { margin: 0; overflow-wrap: anywhere; }
+.message p { margin: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 1.65; }
 .message-question { align-self: flex-end; max-width: 85%; padding: 10px 14px; border-radius: var(--radius); background: var(--bubble); }
 .message-answer { font-size: 16px; line-height: 1.65; white-space: pre-wrap; }
 .message-waiting { color: var(--muted-2); font-size: 15px; }

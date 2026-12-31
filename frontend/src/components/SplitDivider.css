@@ -1,0 +1,6 @@
+/* 8px to grab, 1px to see. The negative margins keep it from taking space from the panes. */
+.split-divider { position: relative; z-index: 2; flex: none; width: 8px; margin: 0 -4px; cursor: col-resize; touch-action: none; }
+.split-divider::after { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 1px; background: var(--line); }
+.split-divider:hover::after, .split-divider:active::after, .split-divider:focus-visible::after { background: var(--green); }
+.split-divider:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (max-width: 899px) { .split-divider { display: none; } }
