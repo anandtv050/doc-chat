@@ -3,6 +3,8 @@ from fastapi import APIRouter, Depends
 
 from app.api.admin.overview import router as overview_router
 from app.api.admin.users import router as users_router
+from app.api.admin.user_detail import router as user_detail_router
+from app.api.admin.actions import router as actions_router
 from app.core.security import require_admin
 
 router = APIRouter(prefix="/api/3eye", dependencies=[Depends(require_admin)])
@@ -16,3 +18,5 @@ def whoami(admin_id: str = Depends(require_admin)):
 
 router.include_router(overview_router)
 router.include_router(users_router)
+router.include_router(user_detail_router)
+router.include_router(actions_router)

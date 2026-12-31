@@ -35,7 +35,7 @@ def upload(file: UploadFile, background: BackgroundTasks,
     with conn.transaction():
         if not reserve_usage(conn, user_id, period, DOCUMENTS, limits["documents"]):
             raise HTTPException(402, "free_limit_documents")
-        document_id = create_document(conn, user_id, file.filename)
+        document_id = create_document(conn, user_id, file.filename, len(data))
         path = UPLOAD_DIR / f"{document_id}.pdf"
         path.write_bytes(data)
     background.add_task(ingest_pdf, user_id, document_id, str(path), period)

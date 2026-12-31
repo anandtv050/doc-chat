@@ -96,10 +96,10 @@ def get_document(conn, user_id: str, document_id: str):
     ).fetchone()
 
 
-def create_document(conn, user_id: str, file_name: str) -> str:
+def create_document(conn, user_id: str, file_name: str, size_bytes: int | None = None) -> str:
     return str(conn.execute(
-        "INSERT INTO documents (user_id, file_name) VALUES (%s, %s) RETURNING id",
-        (user_id, file_name),
+        "INSERT INTO documents (user_id, file_name, size_bytes) VALUES (%s, %s, %s) RETURNING id",
+        (user_id, file_name, size_bytes),
     ).fetchone()[0])
 
 
@@ -198,8 +198,8 @@ def mark_document_ready(conn, document_id: str, page_count: int):
     )
 
 
-def mark_document_failed(conn, document_id: str):
-    conn.execute("UPDATE documents SET status = 'failed' WHERE id = %s", (document_id,))
+def mark_document_failed(conn, document_id: str, error: str | None = None):
+    conn.execute("UPDATE documents SET status = 'failed', error = %s WHERE id = %s", (error, document_id))
 
 
 def delete_document(conn, user_id: str, document_id: str) -> bool:

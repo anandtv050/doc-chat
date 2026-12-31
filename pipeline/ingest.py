@@ -63,7 +63,7 @@ def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None) -> 
     except Exception as e:
         print("INGEST FAILED:", document_id, e)
         with conn.transaction():
-            mark_document_failed(conn, document_id)
+            mark_document_failed(conn, document_id, f"{type(e).__name__}: {e}"[:500])
             if period_start:
                 release_usage(conn, user_id, period_start, DOCUMENTS)
     finally:

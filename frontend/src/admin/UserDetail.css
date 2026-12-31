@@ -1,0 +1,4 @@
+.detail-title { overflow-wrap: anywhere; }
+.detail-title .plan-badge { margin-left: 8px; padding: 1px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); font-weight: 400; vertical-align: middle; }
+.detail-usage { display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
+.detail-usage p { margin: 0; }

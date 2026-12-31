@@ -3,6 +3,7 @@ import { NavLink, Route, Routes } from 'react-router-dom'
 import Wordmark from '../components/Wordmark.jsx'
 import NotFound from '../pages/NotFound.jsx'
 import './admin.css'
+import UserDetail from './UserDetail.jsx'
 import Users from './Users.jsx'
 import Overview from './Overview.jsx'
 
@@ -29,6 +30,7 @@ export default function AdminApp() {
             {PAGES.map(({ path, element, detail }) => (
               <Route key={path} path={detail || path || '/'} element={element} />
             ))}
+            <Route path="/users/:id" element={<UserDetail />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
