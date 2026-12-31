@@ -11,20 +11,12 @@
 
 .header-counter { color: var(--muted-2); }
 
-.account { position: relative; }
-.account summary { display: grid; place-items: center; width: 44px; height: 44px; list-style: none; cursor: pointer; border-radius: 50%; }
-.account summary::-webkit-details-marker { display: none; }
-.avatar {
-  width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
-  border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 600;
-}
-.account-menu {
-  position: absolute; right: 0; top: 48px; z-index: 10; padding: 8px 16px; text-align: right;
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); white-space: nowrap;
-}
-.account-menu p { margin: 8px 0 0; color: var(--muted); }
+/* The workspace: one 56px row. */
+.header.is-workspace { flex: none; flex-wrap: nowrap; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.is-workspace .header-nav { flex: none; flex-wrap: nowrap; }
 
 @media (max-width: 639px) {
   .header { padding: 8px 16px; }
+  .header.is-workspace { padding: 0 12px; gap: 12px; }
   .header .header-extra { display: none; }
 }

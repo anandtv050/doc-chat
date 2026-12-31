@@ -6,7 +6,7 @@ import PaywallCard from '../../components/PaywallCard.jsx'
 import SuggestedQuestions from '../../components/SuggestedQuestions.jsx'
 
 /** The ready, answer and paywall steps: messages, then the input pinned under them. */
-export default function Chat({ doc, exchange, busy, inputLabel, onAsk, onPage, lockedQuestion, onNotNow }) {
+export default function Chat({ doc, exchange, busy, inputLabel, onAsk, onPage, lockedQuestion, onNotNow, upgrade, onCloseUpgrade }) {
   const [draft, setDraft] = useState('')
 
   async function send(question) {
@@ -36,9 +36,11 @@ export default function Chat({ doc, exchange, busy, inputLabel, onAsk, onPage, l
         )}
       </div>
       <div className="chat-foot">
-        {lockedQuestion
-          ? <PaywallCard question={lockedQuestion} onClose={onNotNow} />
-          : <ChatInput value={draft} onChange={setDraft} onSend={send} busy={busy} label={inputLabel} />}
+        {upgrade && <PaywallCard onClose={onCloseUpgrade} />}
+        {!upgrade && lockedQuestion && <PaywallCard question={lockedQuestion} onClose={onNotNow} />}
+        {!upgrade && !lockedQuestion && (
+          <ChatInput value={draft} onChange={setDraft} onSend={send} busy={busy} label={inputLabel} />
+        )}
       </div>
     </>
   )

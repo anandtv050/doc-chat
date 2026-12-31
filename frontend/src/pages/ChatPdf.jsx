@@ -20,6 +20,7 @@ export default function ChatPdf() {
   const [doc, setDoc] = useState(null)
   const [busy, setBusy] = useState(false)
   const [lockedQuestion, setLockedQuestion] = useState('') // waiting behind the paywall
+  const [upgrade, setUpgrade] = useState(false) // "New document" on the free plan
   const [notice, setNotice] = useState('')
   const [exchange, setExchange] = useState(null) // { question, answer, pages }
   const started = useRef(false)
@@ -172,7 +173,14 @@ export default function ChatPdf() {
     setDoc(null)
     setExchange(null)
     setNotice('')
+    setUpgrade(false)
     setStep('landing')
+  }
+
+  /** A failed upload does not count, so only a readable document uses up the free one. */
+  function newDocument() {
+    if (me?.plan === 'free' && doc.status !== 'failed') setUpgrade(true)
+    else reset()
   }
 
   // Coming back with the browser's Back button from Google restores a frozen page.
@@ -195,11 +203,14 @@ export default function ChatPdf() {
 
   return (
     <div className={inWorkspace ? 'workspace' : undefined}>
-      <Header />
+      <Header
+        workspace={inWorkspace ? { name: doc.file_name, pages: doc.page_count, onNewDocument: newDocument } : null}
+      />
       {inWorkspace ? (
         <main className="workspace-body">
           <Workspace
             step={step} doc={doc} file={file} notice={notice} onRetry={reset}
+            upgrade={upgrade} onCloseUpgrade={() => setUpgrade(false)}
             exchange={exchange} busy={busy} inputLabel={inputLabel} onAsk={askQuestion}
             lockedQuestion={step === 'paywall' ? lockedQuestion : ''}
             onNotNow={() => setStep(exchange ? 'answer' : 'ready')}

@@ -1,0 +1,4 @@
+.file-name { flex: 1; min-width: 0; display: flex; color: var(--muted); white-space: pre; }
+.file-name-head { overflow: hidden; text-overflow: ellipsis; }
+.file-name-tail, .file-name-pages { flex: none; }
+@media (max-width: 639px) { .file-name-pages { display: none; } }

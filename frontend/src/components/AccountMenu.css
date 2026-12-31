@@ -1,0 +1,18 @@
+.account { position: relative; }
+.account summary { display: grid; place-items: center; width: 44px; height: 44px; list-style: none; cursor: pointer; border-radius: 50%; }
+.account summary::-webkit-details-marker { display: none; }
+.avatar {
+  width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 600;
+}
+.account-menu {
+  position: absolute; right: 0; top: 48px; z-index: 10; min-width: 180px; padding: 4px 0;
+  display: flex; flex-direction: column;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+}
+.account-menu button, .account-menu a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 16px; background: none; border: 0;
+  color: var(--ink); font-size: 14px; text-align: left; text-decoration: none; cursor: pointer;
+}
+.account-menu button:hover, .account-menu a:hover { background: var(--paper); }
+.account-menu p { margin: 0; padding: 8px 16px; color: var(--muted); font-size: 13px; }
