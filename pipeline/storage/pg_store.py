@@ -117,14 +117,27 @@ def save_suggestions(conn, document_id: str, questions: list[str]):
     )
 
 
-def save_exchange(conn, user_id: str, document_id: str, question: str, reply: str, pages: list[int]):
+def save_exchange(conn, user_id: str, document_id: str, question: str, reply: str, pages: list[int],
+                  top_score: float | None = None, llm_called: bool | None = None):
     """A question and its answer, in that order. Returns the answer's message id."""
     rows = conn.execute(
-        "INSERT INTO messages (user_id, document_id, role, text, pages) "
-        "VALUES (%s, %s, 'user', %s, '[]'), (%s, %s, 'assistant', %s, %s) RETURNING id, role",
-        (user_id, document_id, question, user_id, document_id, reply, Jsonb(pages)),
+        "INSERT INTO messages (user_id, document_id, role, text, pages, top_score, llm_called) "
+        "VALUES (%s, %s, 'user', %s, '[]', NULL, NULL), (%s, %s, 'assistant', %s, %s, %s, %s) "
+        "RETURNING id, role",
+        (user_id, document_id, question, user_id, document_id, reply, Jsonb(pages), top_score, llm_called),
     ).fetchall()
     return next(message_id for message_id, role in rows if role == "assistant")
+
+
+def save_sources(conn, message_id: int, sources: list[dict]):
+    """The chunks behind one answer (see hybrid.answer_sources)."""
+    with conn.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO answer_sources (message_id, chunk_id, rank, vector_score, keyword_rank, "
+            "rrf_score, used_in_prompt) VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            [(message_id, s["chunk_id"], s["rank"], s["vector_score"], s["keyword_rank"],
+              s["rrf_score"], s["used_in_prompt"]) for s in sources],
+        )
 
 
 def record_usage(conn, user_id: str, kind: str, model: str, tokens_in: int, tokens_out: int, cost: float,
@@ -204,7 +217,7 @@ def vector_search(conn, query_vector: list[float], user_id: str, document_ids: l
     """cosine similarity search, only over this user's chunks in the given documents"""
     vec = np.array(query_vector)
     return conn.execute(
-        "SELECT chunk_index, page_number, text, 1 - (embedding <=> %s) AS score "
+        "SELECT chunk_index, page_number, text, 1 - (embedding <=> %s) AS score, id "
         "FROM chunks WHERE user_id = %s AND document_id = ANY(%s::uuid[]) "
         "ORDER BY embedding <=> %s LIMIT %s",
         (vec, user_id, document_ids, vec, top_k),
@@ -218,7 +231,7 @@ def keyword_search(conn, question: str, user_id: str, document_ids: list[str], t
     or_query = "to_tsquery('english', replace(plainto_tsquery('english', %s)::text, ' & ', ' | '))"
     return conn.execute(
         "SELECT chunk_index, page_number, text, "
-        f"ts_rank(text_search, {or_query}) AS score "
+        f"ts_rank(text_search, {or_query}) AS score, id "
         f"FROM chunks WHERE user_id = %s AND document_id = ANY(%s::uuid[]) "
         f"AND text_search @@ {or_query} "
         "ORDER BY score DESC LIMIT %s",

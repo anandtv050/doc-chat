@@ -1,7 +1,7 @@
 from pipeline.config import MIN_SIMILARITY, TOP_K
 from pipeline.embedding.embedder import embed_query
 from pipeline.generation.llm import chat
-from pipeline.retrieval.hybrid import hybrid_search
+from pipeline.retrieval.hybrid import answer_sources, rank_chunks
 from pipeline.storage.pg_store import vector_search
 
 import re
@@ -30,11 +30,15 @@ def answer(conn, question: str, user_id: str, document_ids: list[str]) -> dict:
     # 1. Threshold: ഏറ്റവും അടുത്ത chunk പോലും ബന്ധമില്ലെങ്കിൽ LLM വിളിക്കില്ല
     top = vector_search(conn, embed_query(question), user_id, document_ids, top_k=1)
     if not top or top[0][3] < MIN_SIMILARITY:
-        return {"answer": "I couldn't find this in the document.", "pages": [], "llm_called": False}
+        # Nothing is sent to the LLM; record what came closest, so a bad "not found" can be checked.
+        ranked = rank_chunks(conn, question, user_id, document_ids)
+        return {"answer": NOT_FOUND, "pages": [], "llm_called": False,
+                "top_score": round(top[0][3], 3) if top else None,
+                "sources": answer_sources(ranked, used=0)}
 
     # 2. Retrieve
-    results = hybrid_search(conn, question, user_id, document_ids, top_k=TOP_K)
-    context = "\n\n".join(f"[page {row[1]}]\n{row[2]}" for row, _ in results)
+    ranked = rank_chunks(conn, question, user_id, document_ids)
+    context = "\n\n".join(f"[page {c['row'][1]}]\n{c['row'][2]}" for c in ranked[:TOP_K])
 
     called = chat(SYSTEM_PROMPT, f"Context:\n{context}\n\nQuestion: {question}")
     reply = called.text
@@ -47,4 +51,5 @@ def answer(conn, question: str, user_id: str, document_ids: list[str]) -> dict:
         "top_score": round(top[0][3], 3),
         "llm_called": True,
         "usage": called,  # for the usage log; not sent to the client
+        "sources": answer_sources(ranked, used=TOP_K),  # recorded; not sent to the client
     }

@@ -6,7 +6,7 @@ from app.core.security import current_user_id
 from app.db.session import get_db
 from pipeline.generation.answer import answer
 from pipeline.storage.pg_store import (
-    QUESTIONS, list_documents, release_usage, reserve_usage, save_exchange,
+    QUESTIONS, list_documents, release_usage, reserve_usage, save_exchange, save_sources,
 )
 from pipeline.usage import log_call
 
@@ -32,12 +32,15 @@ def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(
             raise HTTPException(400, "No ready documents to search")
         result = answer(conn, body.question, user_id, ids)
         usage = result.pop("usage", None)  # None when no model was called
+        sources = result.pop("sources", [])
         # History belongs to one document; the web app always asks about exactly one.
         document_id, message_id = (ids[0] if len(ids) == 1 else None), None
         try:
             if document_id:
                 message_id = save_exchange(conn, user_id, document_id, body.question,
-                                           result["answer"], result["pages"])
+                                           result["answer"], result["pages"],
+                                           result.get("top_score"), result.get("llm_called"))
+                record_sources(conn, message_id, sources)
         finally:  # the call is paid for even if saving the history failed
             if usage:
                 log_call(conn, user_id, "question", usage.model, usage.tokens_in, usage.tokens_out,
@@ -46,4 +49,12 @@ def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(
     except BaseException:
         release_usage(conn, user_id, period, QUESTIONS)  # not answered: give it back
         raise
-    return result
+    return {**result, "message_id": message_id}
+
+
+def record_sources(conn, message_id: int, sources: list[dict]):
+    """For debugging answers later. A failure here must not lose the answer."""
+    try:
+        save_sources(conn, message_id, sources)
+    except Exception as e:
+        print("SOURCES NOT SAVED:", message_id, e)
