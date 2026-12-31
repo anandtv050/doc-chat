@@ -28,7 +28,9 @@ def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(
         raise HTTPException(402, "free_limit_questions")
     try:
         ready = [str(d[0]) for d in list_documents(conn, user_id) if d[3] == "ready"]
-        ids = [i for i in (body.document_ids or ready) if i in ready]
+        ids = body.document_ids or ready
+        if any(i not in ready for i in ids):  # someone else's, missing or unfinished
+            raise HTTPException(404, "Document not found")
         if not ids:
             raise HTTPException(400, "No ready documents to search")
         try:

@@ -3,41 +3,26 @@
     python -m unittest tests.test_admin
 """
 import unittest
-from urllib.parse import urlsplit, urlunsplit
 from unittest import mock
 
-import psycopg
-
-from pipeline.config import DATABASE_URL
 from pipeline.storage import pg_store as store
+from tests.support import create_database, drop_database
 
 TEST_DB = "docchat_test_admin"
-_url = urlsplit(DATABASE_URL)
-if _url.hostname not in ("localhost", "127.0.0.1", "::1"):
-    raise unittest.SkipTest("these tests create a database: local server only")
-
-
-def _server():
-    return psycopg.connect(DATABASE_URL, autocommit=True)
 
 
 def setUpModule():
     global app, admin_api, create_access_token, TestClient, FastAPI
-    with _server() as conn:
-        conn.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
-        conn.execute(f"CREATE DATABASE {TEST_DB}")
-    store.DATABASE_URL = urlunsplit(_url._replace(path=f"/{TEST_DB}"))
+    create_database(TEST_DB)
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from app.api import admin as admin_api
     from app.core.security import create_access_token
-    from app.main import app  # creates the tables
+    from app.main import app
 
 
 def tearDownModule():
-    store.DATABASE_URL = DATABASE_URL
-    with _server() as conn:
-        conn.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
+    drop_database(TEST_DB)
 
 
 class AdminTest(unittest.TestCase):

@@ -238,3 +238,56 @@ CREATE TABLE IF NOT EXISTS tool_waitlist (
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_waitlist_user_tool  ON tool_waitlist(user_id, tool) WHERE user_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_waitlist_email_tool ON tool_waitlist(lower(email), tool) WHERE email IS NOT NULL;
+
+-- =====================================================================
+-- 13. TENANT ISOLATION (Row Level Security)
+-- The login in DATABASE_URL owns the tables (and may be a superuser, which
+-- ignores RLS), so requests switch to one of these roles:
+--   docchat_app    user requests and ingest: only the rows of app.user_id
+--   docchat_admin  the admin panel: every row
+-- =====================================================================
+DO $$ BEGIN CREATE ROLE docchat_app NOLOGIN;
+EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$;
+DO $$ BEGIN CREATE ROLE docchat_admin NOLOGIN;
+EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$;
+GRANT docchat_app, docchat_admin TO CURRENT_USER;
+
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM docchat_app;
+GRANT SELECT ON users, plans, subscriptions TO docchat_app;
+GRANT UPDATE (last_seen_at) ON users TO docchat_app;   -- never role or status
+GRANT SELECT, INSERT, UPDATE, DELETE
+    ON documents, chunks, messages, message_feedback, answer_sources, usage_counters TO docchat_app;
+GRANT SELECT, INSERT ON usage_events TO docchat_app;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO docchat_admin;
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO docchat_app, docchat_admin;
+
+-- With no app.user_id set, the comparison is NULL and no row is visible.
+DO $$
+DECLARE
+    mine TEXT := 'user_id = NULLIF(current_setting(''app.user_id'', true), '''')::uuid';
+    rule RECORD;
+BEGIN
+    FOR rule IN
+        SELECT * FROM (VALUES
+            ('documents',        mine, mine),
+            ('usage_events',     mine, mine),
+            ('usage_counters',   mine, mine),
+            ('subscriptions',    mine, mine),
+            -- a new row must also hang off a parent the user can see
+            ('chunks',           mine, mine || ' AND EXISTS (SELECT 1 FROM documents d WHERE d.id = document_id)'),
+            ('messages',         mine, mine || ' AND EXISTS (SELECT 1 FROM documents d WHERE d.id = document_id)'),
+            ('message_feedback', mine, mine || ' AND EXISTS (SELECT 1 FROM messages m WHERE m.id = message_id)'),
+            ('answer_sources',
+             'EXISTS (SELECT 1 FROM messages m WHERE m.id = message_id)',
+             'EXISTS (SELECT 1 FROM messages m WHERE m.id = message_id)'
+             ' AND EXISTS (SELECT 1 FROM chunks c WHERE c.id = chunk_id)')
+        ) AS rules(tab, visible, allowed)
+    LOOP
+        EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', rule.tab);
+        EXECUTE format('DROP POLICY IF EXISTS own_rows ON %I', rule.tab);
+        EXECUTE format('CREATE POLICY own_rows ON %I TO docchat_app USING (%s) WITH CHECK (%s)',
+                       rule.tab, rule.visible, rule.allowed);
+        EXECUTE format('DROP POLICY IF EXISTS admin_all ON %I', rule.tab);
+        EXECUTE format('CREATE POLICY admin_all ON %I TO docchat_admin USING (true) WITH CHECK (true)', rule.tab);
+    END LOOP;
+END $$;

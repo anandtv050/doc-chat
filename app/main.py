@@ -13,7 +13,8 @@ from pipeline.storage.pg_store import get_conn, init_db
 DIST = Path(__file__).parent.parent / "frontend" / "dist"
 
 app = FastAPI(title="docchat")
-init_db(get_conn())
+with get_conn() as conn:
+    init_db(conn)
 
 app.include_router(auth.router)
 app.include_router(documents.router)

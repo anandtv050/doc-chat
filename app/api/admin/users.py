@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api.admin.query import PAGE_SIZE, paged, rows
 from app.core.entitlements import CURRENT_PERIOD
-from app.db.session import get_db
+from app.db.session import get_admin_db
 
 router = APIRouter()
 
@@ -13,7 +13,7 @@ SORT = {"cost": "cost_usd", "last_seen": "u.last_seen_at", "joined": "u.created_
 
 @router.get("/users")
 def users(q: str = "", plan: str = "", status: str = "", sort: Literal["cost", "last_seen", "joined"] = "joined",
-          page: int = Query(1, ge=1), conn=Depends(get_db)):
+          page: int = Query(1, ge=1), conn=Depends(get_admin_db)):
     like = "%" + q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     found = rows(conn, f"""
         SELECT u.id, u.email, u.name, u.status, u.last_seen_at, u.created_at AS joined, c.plan_id AS plan,

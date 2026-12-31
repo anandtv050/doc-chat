@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.admin.query import one, rows
-from app.db.session import get_db
+from app.db.session import get_admin_db
 
 router = APIRouter()
 
@@ -44,7 +44,7 @@ ORDER BY day DESC
 
 
 @router.get("/overview")
-def overview(days: int = 7, conn=Depends(get_db)):
+def overview(days: int = 7, conn=Depends(get_admin_db)):
     if days not in (1, 7, 30):
         raise HTTPException(400, "days must be 1, 7 or 30")
     # One day makes a poor chart: show the week around it.

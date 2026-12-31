@@ -17,6 +17,32 @@ def get_conn():
     return conn
 
 
+def act_as_app(conn, user_id: str | None = None):
+    """From here on this connection sees only that user's rows (none without a user).
+
+    Connections are opened per request or per job and then closed, so this lasts exactly that long.
+    If connections are ever pooled, use SET LOCAL inside a transaction instead.
+    """
+    conn.execute("SET ROLE docchat_app")
+    if user_id:
+        set_user(conn, user_id)
+
+
+def set_user(conn, user_id: str):
+    conn.execute("SELECT set_config('app.user_id', %s, false)", (str(user_id),))
+
+
+def act_as_admin(conn):
+    conn.execute("SET ROLE docchat_admin")
+
+
+def get_user_conn(user_id: str):
+    """For work done on one user's behalf outside a request (ingest)."""
+    conn = get_conn()
+    act_as_app(conn, user_id)
+    return conn
+
+
 def init_db(conn):
     conn.execute(SCHEMA_FILE.read_text(encoding="utf-8"))
 

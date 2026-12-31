@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from app.api.admin.query import one
 from app.core.entitlements import get_entitlements
 from app.core.security import require_admin
-from app.db.session import get_db
+from app.db.session import get_admin_db
 
 router = APIRouter()
 
@@ -58,7 +58,7 @@ def reset_counters(conn, user_id: UUID):
 
 
 @router.post("/users/{user_id}/plan")
-def change_plan(user_id: UUID, body: PlanChange, admin_id: str = Depends(require_admin), conn=Depends(get_db)):
+def change_plan(user_id: UUID, body: PlanChange, admin_id: str = Depends(require_admin), conn=Depends(get_admin_db)):
     with conn.transaction():
         lock_target(conn, user_id)
         before = current_plan(conn, user_id)
@@ -74,7 +74,7 @@ def change_plan(user_id: UUID, body: PlanChange, admin_id: str = Depends(require
 
 
 @router.post("/users/{user_id}/renew")
-def renew(user_id: UUID, admin_id: str = Depends(require_admin), conn=Depends(get_db)):
+def renew(user_id: UUID, admin_id: str = Depends(require_admin), conn=Depends(get_admin_db)):
     with conn.transaction():
         lock_target(conn, user_id)
         before = current_usage(conn, user_id)
@@ -92,7 +92,7 @@ def renew(user_id: UUID, admin_id: str = Depends(require_admin), conn=Depends(ge
 
 
 @router.post("/users/{user_id}/reset-usage")
-def reset_usage(user_id: UUID, admin_id: str = Depends(require_admin), conn=Depends(get_db)):
+def reset_usage(user_id: UUID, admin_id: str = Depends(require_admin), conn=Depends(get_admin_db)):
     with conn.transaction():
         lock_target(conn, user_id)
         before = current_usage(conn, user_id)
@@ -102,7 +102,7 @@ def reset_usage(user_id: UUID, admin_id: str = Depends(require_admin), conn=Depe
 
 
 @router.post("/users/{user_id}/block")
-def block(user_id: UUID, body: Block, admin_id: str = Depends(require_admin), conn=Depends(get_db)):
+def block(user_id: UUID, body: Block, admin_id: str = Depends(require_admin), conn=Depends(get_admin_db)):
     if body.blocked and str(user_id) == admin_id:
         raise HTTPException(400, "You cannot block your own account")
     with conn.transaction():

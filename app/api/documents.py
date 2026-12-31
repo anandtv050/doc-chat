@@ -81,7 +81,7 @@ def document_file(document_id: UUID, user_id: str = Depends(current_user_id), co
 
 
 @router.delete("/{document_id}")
-def remove(document_id: str, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
-    if not delete_document(conn, user_id, document_id):
+def remove(document_id: UUID, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
+    if not delete_document(conn, user_id, str(document_id)):
         raise HTTPException(404, "Document not found")
-    return {"deleted": document_id}
+    return {"deleted": str(document_id)}

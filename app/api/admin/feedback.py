@@ -4,7 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 
 from app.api.admin.query import PAGE_SIZE, paged, rows
-from app.db.session import get_db
+from app.db.session import get_admin_db
 
 router = APIRouter()
 
@@ -12,7 +12,7 @@ router = APIRouter()
 @router.get("/feedback")
 def feedback(rating: Literal["", "1", "-1"] = "",
              reason: Literal["", "wrong_answer", "not_in_document", "incomplete", "wrong_page", "other"] = "",
-             page: int = Query(1, ge=1), conn=Depends(get_db)):
+             page: int = Query(1, ge=1), conn=Depends(get_admin_db)):
     found = rows(conn, f"""
         SELECT f.id, f.rating, f.reason, f.comment, f.updated_at AS rated_at, m.id AS message_id,
                m.text AS answer, m.pages, m.top_score, m.llm_called, d.file_name, q.text AS question,

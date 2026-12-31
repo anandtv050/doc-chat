@@ -8,6 +8,7 @@ from google.oauth2 import id_token
 
 from app.core.config import GOOGLE_CLIENT_ID, JWT_EXPIRE_HOURS, JWT_SECRET
 from app.db.session import get_db
+from pipeline.storage.pg_store import set_user
 
 ALGORITHM = "HS256"
 SESSION_COOKIE = "docchat_session"
@@ -73,6 +74,7 @@ def check_account(conn, user_id: str) -> None:
 def current_user_id(user: dict = Depends(current_user), conn=Depends(get_db)) -> str:
     """FastAPI dependency for every user API: the logged-in user's ID, unless blocked."""
     check_account(conn, user["id"])
+    set_user(conn, user["id"])  # the same connection the route gets
     return user["id"]
 
 

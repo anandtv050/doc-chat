@@ -3,13 +3,13 @@ from fastapi import APIRouter, Depends, Query
 
 from app.api.admin.query import PAGE_SIZE, paged, rows
 from app.api.documents import UPLOAD_DIR
-from app.db.session import get_db
+from app.db.session import get_admin_db
 
 router = APIRouter()
 
 
 @router.get("/documents")
-def problem_documents(page: int = Query(1, ge=1), conn=Depends(get_db)):
+def problem_documents(page: int = Query(1, ge=1), conn=Depends(get_admin_db)):
     found = rows(conn, f"""
         SELECT d.id, d.file_name, d.status, d.error, d.size_bytes, d.created_at, u.id AS user_id, u.email,
                count(*) OVER() AS total

@@ -5,13 +5,13 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.api.admin.query import one, rows
 from app.core.entitlements import get_entitlements
-from app.db.session import get_db
+from app.db.session import get_admin_db
 
 router = APIRouter()
 
 
 @router.get("/users/{user_id}")
-def user_detail(user_id: UUID, conn=Depends(get_db)):
+def user_detail(user_id: UUID, conn=Depends(get_admin_db)):
     user = one(conn, "SELECT id, email, name, role, status, created_at AS joined, last_seen_at "
                      "FROM users WHERE id = %s", (user_id,))
     if not user:
