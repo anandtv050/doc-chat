@@ -1,4 +1,6 @@
-.prose { max-width: 680px; }
+/* A 640px reading column (plus the page padding), everything left-aligned. */
+.page.prose { max-width: calc(640px + 2 * 24px); }
+.prose .title { text-align: left; }
 .prose h2 { font-size: 20px; font-weight: 600; margin: 32px 0 8px; }
 .prose p { color: var(--muted); }
 .page-example {
