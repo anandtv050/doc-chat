@@ -1,1 +1,9 @@
-.google-button { width: 100%; }
+/* Follows Google's sign-in branding guidelines. */
+.google-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  width: fit-content; height: 44px; padding: 0 16px;
+  background: var(--card); color: var(--google-ink);
+  border: 1px solid var(--google-border); border-radius: 4px;
+  font: 500 14px Roboto, var(--font-ui);
+}
+.google-button:hover:not(:disabled) { background: var(--google-hover); }

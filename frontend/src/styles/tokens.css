@@ -16,6 +16,11 @@
   --highlight-ink: #3A2A0C;
   --dot: #B07D2E;
 
+  /* Google's sign-in branding: only for the Google button. */
+  --google-border: #747775;
+  --google-ink: #1F1F1F;
+  --google-hover: #F7F8F8;
+
   --font-ui: Geist, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
   --radius-sm: 4px;

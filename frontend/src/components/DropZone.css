@@ -1,11 +1,10 @@
 .dropzone {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   padding: 48px 24px; text-align: center; cursor: pointer;
   border: 2px dashed var(--line); border-radius: var(--radius);
 }
 .dropzone:hover, .dropzone.is-over { border-color: var(--green); }
-.dropzone:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
 .dropzone strong { font-size: 18px; font-weight: 600; }
 .dropzone span { color: var(--muted); font-size: 14px; }
-.dropzone-error { margin: 12px 0 0; text-align: center; font-size: 14px; }
-.dropzone-error:empty { margin: 0; }
+.dropzone .dropzone-error { margin: 8px 0 0; font-size: 14px; }
+.dropzone .dropzone-error:empty { margin: 0; }

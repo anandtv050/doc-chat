@@ -8,7 +8,6 @@ import { clearPendingFile, loadPendingFile, savePendingFile } from '../pendingFi
 import Chat from './steps/Chat.jsx'
 import Landing from './steps/Landing.jsx'
 import Reading from './steps/Reading.jsx'
-import SignIn from './steps/SignIn.jsx'
 import './ChatPdf.css'
 
 const POLL_MS = 1000
@@ -213,8 +212,9 @@ export default function ChatPdf() {
       <main className="page">
         <p className="notice" role="status">{notice}</p>
         {step === 'loading' && <p className="fine">Loading…</p>}
-        {step === 'landing' && <Landing onFile={pick} />}
-        {step === 'signin' && <SignIn file={file} busy={busy} onSignIn={signIn} onChange={reset} />}
+        {(step === 'landing' || step === 'signin') && (
+          <Landing signingIn={step === 'signin'} file={file} busy={busy} onFile={pick} onSignIn={signIn} />
+        )}
         {step === 'reading' && <Reading doc={doc} file={file} onRetry={reset} />}
         {['ready', 'answer', 'paywall'].includes(step) && (
           <Chat
