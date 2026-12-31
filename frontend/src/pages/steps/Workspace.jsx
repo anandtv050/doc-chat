@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
-import PdfPane from '../../components/PdfPane.jsx'
 import Chat from './Chat.jsx'
 import Reading from './Reading.jsx'
 import './Workspace.css'
+
+// PDF.js is large: it is only downloaded once there is a document to show.
+const PdfPane = lazy(() => import('../../components/PdfPane.jsx'))
 
 /**
  * The reading, ready, answer and paywall steps: conversation on the left, document on
@@ -25,7 +27,10 @@ export default function Workspace({ step, doc, file, notice, onRetry, ...chat })
           ? <Reading doc={doc} onRetry={onRetry} />
           : <Chat doc={doc} onPage={showPage} {...chat} />}
       </section>
-      <PdfPane documentId={doc.id} file={file} page={view.page} jump={view.jump} total={doc.page_count} />
+      <Suspense fallback={<section className="pdf-pane" aria-label="Document" />}>
+        <PdfPane documentId={doc.id} file={file} page={view.page} jump={view.jump}
+          cited={chat.exchange?.pages} total={doc.page_count} />
+      </Suspense>
     </>
   )
 }

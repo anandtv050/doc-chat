@@ -3,6 +3,8 @@
 .workspace > .header { flex: none; border-bottom: 1px solid var(--line); padding-top: 8px; padding-bottom: 8px; }
 .workspace-body { flex: 1; min-height: 0; display: flex; }
 
+.workspace-body .pdf-pane { flex: 1; min-width: 0; background: var(--pane); }
+
 .chat-pane {
   flex: none; width: clamp(380px, 40%, 560px); min-height: 0;
   display: flex; flex-direction: column; border-right: 1px solid var(--line);

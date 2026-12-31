@@ -1,40 +1,130 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Document, Page, pdfjs } from 'react-pdf'
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 
 import { getDocumentFile } from '../api.js'
 import './PdfPane.css'
+import PdfToolbar from './PdfToolbar.jsx'
 
-/**
- * Shows the PDF. An iframe cannot send the Authorization header, so the file is
- * fetched first and shown from a blob: URL. `file` skips the fetch after an upload.
- */
-export default function PdfPane({ documentId, file, page = 1, total, jump = 0 }) {
+pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
+
+const OPTIONS = {
+  cMapUrl: '/assets/pdfjs/cmaps/',
+  standardFontDataUrl: '/assets/pdfjs/standard_fonts/',
+  wasmUrl: '/assets/pdfjs/wasm/',
+}
+const PADDING = 12 // around and between pages; matches PdfPane.css
+const MIN_ZOOM = 0.5
+const MAX_ZOOM = 2
+
+/** The PDF itself. `file` is used right after an upload; otherwise it is fetched with the token. */
+export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = [], total }) {
   const source = file || documentId
-  const [loaded, setLoaded] = useState({}) // { source, url } or { source, failed }
+  const [loaded, setLoaded] = useState({}) // { source, blob } or { source, failed }
   const current = loaded.source === source ? loaded : {}
 
   useEffect(() => {
-    let url = ''
     let stale = false
+    const key = file || documentId
     Promise.resolve(file || getDocumentFile(documentId))
-      .then((blob) => {
-        if (stale) return
-        url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
-        setLoaded({ source: file || documentId, url })
-      })
-      .catch(() => !stale && setLoaded({ source: file || documentId, failed: true }))
-    return () => {
-      stale = true
-      if (url) URL.revokeObjectURL(url)
-    }
+      .then((blob) => !stale && setLoaded({ source: key, blob }))
+      .catch(() => !stale && setLoaded({ source: key, failed: true }))
+    return () => { stale = true }
   }, [documentId, file])
+
+  const [shapes, setShapes] = useState(null) // { blob, ratios: height / width of every page }
+  const ratios = shapes && shapes.blob === current.blob ? shapes.ratios : null
+  const [fitWidth, setFitWidth] = useState(0)
+  const [zoom, setZoom] = useState(1)
+  const [near, setNear] = useState(() => new Set()) // pages worth drawing
+  const [visiblePage, setVisiblePage] = useState(1)
+  const scroller = useRef(null)
+  const position = useRef(0) // how far down we are, 0 to 1
+  const pageWidth = Math.floor(fitWidth * zoom)
+  const ready = Boolean(ratios && pageWidth > 0)
+
+  // Every page gets its true height up front, so scrolling to page N lands on page N.
+  async function measure(pdf) {
+    const blob = current.blob
+    const sizes = await Promise.all(Array.from({ length: pdf.numPages }, async (_, i) => {
+      const { width, height } = (await pdf.getPage(i + 1)).getViewport({ scale: 1 })
+      return height / width
+    })).catch(() => null) // the document was closed meanwhile
+    if (sizes) setShapes({ blob, ratios: sizes })
+  }
+
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setFitWidth(entry.contentRect.width))
+    observer.observe(scroller.current)
+    return () => observer.disconnect()
+  }, [])
+
+  // Draw only pages on or near the screen: a long PDF would otherwise use too much memory.
+  useEffect(() => {
+    if (!ready) return undefined
+    const observer = new IntersectionObserver((entries) => setNear((old) => {
+      const next = new Set(old)
+      entries.forEach((e) => next[e.isIntersecting ? 'add' : 'delete'](Number(e.target.dataset.page)))
+      return next
+    }), { root: scroller.current, rootMargin: '100% 0px' })
+    scroller.current.querySelectorAll('[data-page]').forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [ready, ratios])
+
+  // Keep the same place in the document when the zoom or the pane width changes.
+  useLayoutEffect(() => {
+    const box = scroller.current
+    box.scrollTop = position.current * box.scrollHeight
+  }, [pageWidth])
+
+  // Jump to a cited page (also when the same chip is clicked again).
+  useEffect(() => {
+    if (!ready) return
+    const target = scroller.current.querySelector(`[data-page="${page}"]`)
+    if (!target) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    scroller.current.scrollTo({ top: target.offsetTop - PADDING, behavior: still ? 'auto' : 'smooth' })
+  }, [ready, page, jump])
+
+  function onScroll() {
+    const box = scroller.current
+    position.current = box.scrollTop / box.scrollHeight
+    // The page a third of the way down the pane is the one being read.
+    const line = box.scrollTop + box.clientHeight / 3
+    let now = 1
+    for (const el of box.querySelectorAll('[data-page]')) {
+      if (el.offsetTop > line) break
+      now = Number(el.dataset.page)
+    }
+    setVisiblePage(now)
+  }
+
+  const failure = <p className="pdf-pane-note">The preview could not be loaded.</p>
+  const loading = <p className="pdf-pane-note">Loading preview…</p>
 
   return (
     <section className="pdf-pane" aria-label="Document">
-      <div className="pane-bar mono">Page {page}{total ? ` / ${total}` : ''}</div>
-      {current.url
-        // The key reloads the viewer: changing only #page does not move an open PDF.
-        ? <iframe key={`${page}-${jump}`} src={`${current.url}#page=${page}`} title="Your PDF" />
-        : <p className="pdf-pane-note">{current.failed ? 'The preview could not be loaded.' : 'Loading preview…'}</p>}
+      <PdfToolbar page={visiblePage} total={ratios?.length || total} zoom={zoom}
+        minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} onZoom={setZoom} />
+      <div className="pdf-scroll" ref={scroller} onScroll={onScroll} tabIndex={0}>
+        {current.failed && failure}
+        {!current.failed && !current.blob && loading}
+        {current.blob && (
+          <Document file={current.blob} options={OPTIONS} suspense={false}
+            onLoadSuccess={measure} loading={loading} error={failure}>
+            {ratios?.map((ratio, i) => (
+              <div key={i + 1} data-page={i + 1} className={cited.includes(i + 1) ? 'pdf-page is-cited' : 'pdf-page'}
+                style={{ width: pageWidth, height: Math.floor(pageWidth * ratio) }}>
+                {near.has(i + 1) && (
+                  <Page pageNumber={i + 1} width={pageWidth} loading={null}
+                    renderTextLayer={false} renderAnnotationLayer={false}
+                    devicePixelRatio={Math.min(window.devicePixelRatio, 2)} />
+                )}
+              </div>
+            ))}
+          </Document>
+        )}
+      </div>
     </section>
   )
 }
