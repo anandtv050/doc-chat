@@ -31,7 +31,7 @@ def get_entitlements(conn, user_id: str) -> dict:
         raise HTTPException(401, "User no longer exists")
     plan_id, period_start = row
     plan = get_plan(conn, plan_id)
-    limits = {key: plan[key] for key in ("questions", "documents", "max_file_mb")}
+    limits = {key: plan[key] for key in ("questions", "documents", "max_file_mb", "max_pages")}
     usage = get_usage(conn, user_id, period_start)
     used = {"questions": usage[QUESTIONS], "documents": usage[DOCUMENTS]}
     remaining = {key: _left(limits[key], used[key]) for key in used}

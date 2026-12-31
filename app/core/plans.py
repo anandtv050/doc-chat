@@ -1,7 +1,7 @@
 """The plans, read from the `plans` table (see schema.sql). None means unlimited."""
 
-SELECT = "SELECT id, name, price_cents, monthly_questions, max_documents, max_file_mb FROM plans"
-FIELDS = ("id", "name", "price_cents", "questions", "documents", "max_file_mb")
+SELECT = "SELECT id, name, price_cents, monthly_questions, max_documents, max_file_mb, max_pages FROM plans"
+FIELDS = ("id", "name", "price_cents", "questions", "documents", "max_file_mb", "max_pages")
 
 
 def _plan(row) -> dict | None:

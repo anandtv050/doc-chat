@@ -114,9 +114,9 @@ def release_usage(conn, user_id: str, period_start, counter: str):
 
 
 def get_document(conn, user_id: str, document_id: str):
-    """(file_name, status, page_count, pages_done, suggested_questions) of one of this user's documents, or None."""
+    """(file_name, status, page_count, pages_done, suggested_questions, error) of one of this user's documents, or None."""
     return conn.execute(
-        "SELECT file_name, status, page_count, pages_done, suggested_questions "
+        "SELECT file_name, status, page_count, pages_done, suggested_questions, error "
         "FROM documents WHERE id = %s AND user_id = %s",
         (document_id, user_id),
     ).fetchone()

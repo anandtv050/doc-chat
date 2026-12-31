@@ -1,0 +1,112 @@
+"""Upload checks and the parser process.
+
+    python -m unittest tests.test_uploads
+"""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import pymupdf
+
+from pipeline.ingestion.sandbox import Rejected, parse_pdf
+from pipeline.storage import pg_store as store
+from tests.support import create_database, drop_database
+
+TEST_DB = "docchat_test_uploads"
+
+
+def make_pdf(pages: int = 1, password: str | None = None) -> bytes:
+    pdf = pymupdf.open()
+    for number in range(pages):
+        pdf.new_page().insert_text((72, 72), f"Report injuries to your supervisor. Page {number + 1}.")
+    options = {"encryption": pymupdf.PDF_ENCRYPT_AES_256, "user_pw": password, "owner_pw": password} if password else {}
+    return pdf.tobytes(**options)
+
+
+def setUpModule():
+    global app, documents, create_access_token, TestClient, Reply
+    create_database(TEST_DB)
+    from fastapi.testclient import TestClient
+    from app.api import documents
+    from app.core.security import create_access_token
+    from app.main import app
+    from pipeline.generation.llm import Reply
+
+
+def tearDownModule():
+    drop_database(TEST_DB)
+
+
+class ParserTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+
+    def parse(self, data: bytes, max_pages=50, timeout=60):
+        path = Path(self.folder.name, "file.pdf")
+        path.write_bytes(data)
+        return parse_pdf(str(path), "d", max_pages, timeout)
+
+    def test_reads_a_normal_file(self):
+        self.assertIn("supervisor", self.parse(make_pdf(2))[1].text)
+
+    def test_rejects(self):
+        for data, options, expected in (
+            (make_pdf(password="secret"), {}, "password"),
+            (make_pdf(3), {"max_pages": 2}, "up to 2"),
+            (b"%PDF-1.7 this is not one", {}, "damaged"),
+            (make_pdf(), {"timeout": 0.01}, "too long"),
+        ):
+            with self.subTest(expected=expected), self.assertRaisesRegex(Rejected, expected):
+                self.parse(data, **options)
+
+
+class UploadTest(unittest.TestCase):
+    def setUp(self):
+        self.db = store.get_conn()
+        self.addCleanup(self.db.close)
+        self.db.execute("TRUNCATE users CASCADE")
+        user_id, plan = store.upsert_google_user(self.db, "u@e2e.invalid", "u@e2e.invalid", "Test")
+        self.headers = {"Authorization": "Bearer " + create_access_token(user_id, plan)}
+        self.client = TestClient(app)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        patches = (mock.patch.object(documents, "UPLOAD_DIR", Path(folder.name)),
+                   mock.patch("pipeline.generation.suggest.chat",
+                              lambda *a, **kw: Reply('{"questions": []}', "gpt-4o", 1, 1, 1)))
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def upload(self, data: bytes):
+        return self.client.post("/documents", headers=self.headers, files={"file": ("a.pdf", data, "application/pdf")})
+
+    def status_of(self, response):
+        self.assertEqual(response.status_code, 200, response.text)
+        return self.client.get(f"/documents/{response.json()['document_id']}", headers=self.headers).json()
+
+    def used(self):
+        return self.client.get("/me", headers=self.headers).json()["documents_used"]
+
+    def test_a_renamed_file_is_refused_before_it_is_counted(self):
+        response = self.upload(b"MZ this is a program")
+        self.assertEqual((response.status_code, response.json()["detail"]), (400, "That file isn't a PDF."))
+        self.assertEqual(self.used(), 0)
+
+    def test_a_rejected_file_says_why_and_is_given_back(self):
+        for data, expected in ((make_pdf(password="x"), "password"), (make_pdf(51), "up to 50")):
+            with self.subTest(expected=expected):
+                document = self.status_of(self.upload(data))
+                self.assertEqual(document["status"], "failed")
+                self.assertIn(expected, document["error"])
+                self.assertEqual(self.used(), 0)
+
+    def test_a_good_file_becomes_ready(self):
+        document = self.status_of(self.upload(make_pdf(2)))
+        self.assertEqual((document["status"], document["error"]), ("ready", None))
+        self.assertEqual(self.used(), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

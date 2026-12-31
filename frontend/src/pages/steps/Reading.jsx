@@ -10,7 +10,7 @@ export default function Reading({ doc, onRetry }) {
       {failed ? (
         <div role="alert">
           <h1>We couldn't read this file.</h1>
-          <p>It may be damaged, password protected, or made only of scanned images.</p>
+          <p>{doc.error || 'It may be damaged, password protected, or made only of scanned images.'}</p>
           <button type="button" className="btn btn-primary" onClick={onRetry}>Try another file</button>
         </div>
       ) : preparing ? (

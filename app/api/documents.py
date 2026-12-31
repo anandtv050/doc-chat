@@ -15,7 +15,8 @@ from pipeline.storage.pg_store import (
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
-UPLOAD_DIR = Path("data/uploads")
+# Outside anything that is served as files; names are the random document ids.
+UPLOAD_DIR = Path(__file__).resolve().parents[2] / "data" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -30,6 +31,8 @@ def upload(file: UploadFile, background: BackgroundTasks,
     data = file.file.read(max_bytes + 1)  # never more than needed to know it is too big
     if len(data) > max_bytes:
         raise HTTPException(413, f"File too large (max {limits['max_file_mb']} MB)")
+    if not data.startswith(b"%PDF-"):  # the name proves nothing
+        raise HTTPException(400, "That file isn't a PDF.")
 
     # One transaction: if saving fails, the reservation is undone with it.
     with conn.transaction():
@@ -38,7 +41,7 @@ def upload(file: UploadFile, background: BackgroundTasks,
         document_id = create_document(conn, user_id, file.filename, len(data))
         path = UPLOAD_DIR / f"{document_id}.pdf"
         path.write_bytes(data)
-    background.add_task(ingest_pdf, user_id, document_id, str(path), period)
+    background.add_task(ingest_pdf, user_id, document_id, str(path), period, limits["max_pages"])
     return {"document_id": document_id, "status": "processing"}
 
 
@@ -58,9 +61,10 @@ def owned_document(conn, user_id: str, document_id: UUID):
 
 @router.get("/{document_id}")
 def document(document_id: UUID, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
-    file_name, status, page_count, pages_done, questions = owned_document(conn, user_id, document_id)
+    file_name, status, page_count, pages_done, questions, error = owned_document(conn, user_id, document_id)
+    reason = error.removeprefix("rejected: ") if error and error.startswith("rejected: ") else None
     return {"id": str(document_id), "file_name": file_name, "status": status, "page_count": page_count,
-            "pages_done": pages_done, "suggested_questions": questions or []}
+            "pages_done": pages_done, "suggested_questions": questions or [], "error": reason}
 
 
 @router.get("/{document_id}/messages")

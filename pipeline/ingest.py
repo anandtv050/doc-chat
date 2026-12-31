@@ -2,10 +2,11 @@ import logging
 import time
 
 from pipeline.chunking.token_splitter import encoder, split_pages
+from pipeline.config import INGEST_TIMEOUT_SECONDS
 from pipeline.embedding.embedder import MODEL_NAME, embed_texts
 from pipeline.generation.llm import ChatError
 from pipeline.generation.suggest import suggest_questions
-from pipeline.ingestion.pdf_loader import load_pdf
+from pipeline.ingestion.sandbox import TOO_SLOW, Rejected, parse_pdf
 from pipeline.storage.pg_store import (
     DOCUMENTS, get_user_conn, mark_document_failed, mark_document_ready, release_usage,
     save_chunks, save_hidden_chars, save_suggestions, set_progress,
@@ -16,21 +17,22 @@ from pipeline.usage import log_call, log_failure
 log = logging.getLogger("docchat.ingest")
 
 
-def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None) -> None:
-    """Runs in the background: load -> split -> embed -> save -> suggest -> ready.
+def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None, max_pages: int | None = None) -> None:
+    """Runs in the background: parse -> split -> embed -> save -> suggest -> ready.
 
     period_start: where the upload was counted. A failed document is given back.
     """
     conn = get_user_conn(user_id)
+    began = time.monotonic()
     try:
-        pages = load_pdf(path, document_id)
+        pages = parse_pdf(path, document_id, max_pages, timeout=INGEST_TIMEOUT_SECONDS)
         hidden = sum(page.hidden_chars for page in pages)
         if hidden:
             save_hidden_chars(conn, document_id, hidden)
         log.info("document=%s hidden_chars_dropped=%d", document_id, hidden)
         chunks = split_pages(pages)
         if not chunks:
-            raise ValueError("no text in this PDF (scanned images?)")
+            raise Rejected("This PDF has no readable text. It may be made of scanned images.")
 
         # Embed page by page so the progress bar moves.
         set_progress(conn, document_id, 0, len(pages))
@@ -41,6 +43,8 @@ def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None) -> 
         started = time.perf_counter()
         embedding_model = MODEL_NAME.split("/")[-1]
         for page in pages:
+            if time.monotonic() - began > INGEST_TIMEOUT_SECONDS:
+                raise Rejected(TOO_SLOW)
             if page.page_number in by_page:
                 try:
                     vectors += embed_texts(by_page[page.page_number])
@@ -66,12 +70,16 @@ def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None) -> 
             if isinstance(e, ChatError):
                 log_failure(conn, user_id, "suggestions", e.model, e,
                             latency_ms=e.latency_ms, document_id=document_id)
-            print("SUGGESTIONS FAILED:", document_id, e)
+            log.warning("document=%s suggestions_failed error=%s", document_id, type(e).__name__)
         mark_document_ready(conn, document_id, len(pages))
+        log.info("document=%s status=ready pages=%d seconds=%.1f", document_id, len(pages), time.monotonic() - began)
     except Exception as e:
-        print("INGEST FAILED:", document_id, e)
+        log.warning("document=%s status=failed error=%s seconds=%.1f",
+                    document_id, type(e).__name__, time.monotonic() - began)
+        # "rejected: ..." is shown to the user; anything else is for the admin panel only.
+        error = f"rejected: {e}" if isinstance(e, Rejected) else f"{type(e).__name__}: {e}"
         with conn.transaction():
-            mark_document_failed(conn, document_id, f"{type(e).__name__}: {e}"[:500])
+            mark_document_failed(conn, document_id, error[:500])
             if period_start:
                 release_usage(conn, user_id, period_start, DOCUMENTS)
     finally:

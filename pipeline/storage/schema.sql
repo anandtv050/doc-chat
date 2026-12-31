@@ -47,6 +47,14 @@ CREATE TABLE IF NOT EXISTS plans (
     sort_order         INT  NOT NULL DEFAULT 0
 );
 
+-- Most pages one document may have. Added once, so later edits to the numbers stay.
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                   WHERE table_name = 'plans' AND column_name = 'max_pages') THEN
+        ALTER TABLE plans ADD COLUMN max_pages INT;       -- NULL = no limit
+    END IF;
+END $$;
+
 -- Free plan: 1 question and 1 document in total (period handled in code).
 -- This only fills an empty table: edits made in the database are kept.
 INSERT INTO plans (id, name, price_cents, monthly_questions, max_documents, max_file_mb, features, sort_order) VALUES
@@ -54,6 +62,9 @@ INSERT INTO plans (id, name, price_cents, monthly_questions, max_documents, max_
     ('plus', 'Plus',  500,  300,   20, 50, '{"multi_doc": true,  "mcp": false}', 1),
     ('pro',  'Pro',  1200, 1000,  100, 100,'{"multi_doc": true,  "mcp": true}',  2)
 ON CONFLICT (id) DO NOTHING;
+-- Fill the page limits where none is set yet (new databases and ones from before the column).
+UPDATE plans SET max_pages = CASE id WHEN 'free' THEN 50 WHEN 'plus' THEN 300 ELSE 1000 END
+WHERE max_pages IS NULL AND id IN ('free', 'plus', 'pro');
 
 -- =====================================================================
 -- 3. SUBSCRIPTIONS  (no active row = user is on 'free')
