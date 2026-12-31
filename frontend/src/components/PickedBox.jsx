@@ -10,11 +10,8 @@ function sizeText(bytes) {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-/**
- * The inside of the upload card once a PDF is chosen: "Continue", or (google) the
- * sign-in button. Another PDF can be dropped or chosen to replace it.
- */
-export default function PickedBox({ file, google, busy, onFile, onContinue, onSignIn }) {
+/** The inside of the upload card for a signed-out user. Another PDF can replace the file. */
+export default function PickedBox({ file, busy, onFile, onSignIn }) {
   const { over, error, open, dropProps, inputProps } = useFilePicker(onFile)
   return (
     <div className={over ? 'picked-box is-over' : 'picked-box'} {...dropProps}>
@@ -25,19 +22,11 @@ export default function PickedBox({ file, google, busy, onFile, onContinue, onSi
           <span className="picked-size">{sizeText(file.size)}</span>
         </button>
       )}
-      {google ? (
-        <>
-          <GoogleButton onClick={onSignIn} busy={busy} />
-          <p className="picked-legal">
-            By continuing you agree to the <Link to="/how-it-works#pricing">Terms</Link> and{' '}
-            <Link to="/how-it-works#privacy">Privacy Policy</Link>.
-          </p>
-        </>
-      ) : (
-        <button type="button" className="btn btn-primary picked-continue" onClick={onContinue} disabled={busy}>
-          Continue
-        </button>
-      )}
+      <GoogleButton onClick={onSignIn} busy={busy} />
+      <p className="picked-legal">
+        By continuing you agree to the <Link to="/how-it-works#pricing">Terms</Link> and{' '}
+        <Link to="/how-it-works#privacy">Privacy Policy</Link>.
+      </p>
       <p className="picked-error" role="alert">{error}</p>
       <input {...inputProps} />
     </div>

@@ -11,7 +11,6 @@
 .picked-name { display: flex; align-items: center; gap: 8px; max-width: 100%; font-size: 14px; overflow-wrap: anywhere; }
 .picked-name svg { flex: none; color: var(--green); }
 .picked-size { color: var(--muted); font-size: 13px; }
-.picked-continue { min-width: 220px; height: 48px; }
 .picked-box .picked-legal { margin: 0; color: var(--muted); font-size: 12px; cursor: auto; }
 .picked-legal a { color: inherit; text-decoration: underline; }
 .picked-box .picked-error { margin: 0; font-size: 14px; }

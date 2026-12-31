@@ -13,7 +13,7 @@ import './ChatPdf.css'
 
 const POLL_MS = 1000
 
-/** One page, several steps: loading → landing → picked → signin → reading → ready → answer → paywall. */
+/** One page, several steps: loading → landing → signin → reading → ready → answer → paywall. */
 export default function ChatPdf() {
   const [step, setStep] = useState(api.getToken() ? 'loading' : 'landing')
   const { me, setMe, refresh } = useMe()
@@ -52,30 +52,25 @@ export default function ChatPdf() {
   }, [openDocument])
 
   const upload = useCallback(async (picked) => {
-    setBusy(true)
     setNotice('')
+    setFile(picked)
+    setDoc({ file_name: picked.name, status: 'processing' }) // no id until the server has it
+    setStep('reading')
     try {
       const { document_id: id } = await api.uploadDocument(picked)
-      await clearPendingFile()
-      setFile(picked)
+      await clearPendingFile().catch(() => {})
       setDoc({ id, file_name: picked.name, status: 'processing' })
-      setStep('reading')
       await refresh()
     } catch (error) {
+      await clearPendingFile().catch(() => {})
       if (error.status === 402) {
-        await clearPendingFile()
         await openExisting()
         setNotice('The free plan covers one document. This is the one you already uploaded.')
       } else {
-        // Keep the saved file on 401 so it uploads after signing in again.
-        const rejected = error.status === 400 || error.status === 413
-        if (rejected) await clearPendingFile()
-        // Anything else (offline, server error) keeps the file so "Continue" can retry.
-        if (error.status !== 401) setStep(rejected ? 'landing' : 'picked')
-        handleError(error)
+        setDoc(null)
+        setStep('landing')
+        handleError(error) // an expired sign-in moves on to the Google button
       }
-    } finally {
-      setBusy(false)
     }
   }, [handleError, openExisting, refresh])
 
@@ -101,7 +96,7 @@ export default function ChatPdf() {
   }, [upload, openExisting, handleError, refresh])
 
   // While the document is being read, ask for progress about once a second.
-  const reading = step === 'reading' && doc?.status === 'processing'
+  const reading = step === 'reading' && doc?.status === 'processing' && Boolean(doc.id)
   useEffect(() => {
     if (!reading) return undefined
     let timer
@@ -153,21 +148,17 @@ export default function ChatPdf() {
 
   async function pick(picked) {
     setNotice('')
+    await clearPendingFile().catch(() => {}) // a file held for an earlier sign-in is out of date
+    if (api.getToken()) return upload(picked)
     setFile(picked)
-    setStep((current) => (current === 'signin' ? 'signin' : 'picked'))
-    // Signed out: hold it now, so it survives signing in through the header's "Sign in" too.
-    if (!api.getToken()) await savePendingFile(picked).catch(() => {})
-  }
-
-  function proceed() {
-    if (api.getToken()) return upload(file)
     setStep('signin')
   }
 
   async function signIn() {
     setBusy(true)
     try {
-      if (file) await savePendingFile(file) // must be stored before we leave the page
+      // The only place the file is stored: just before leaving for Google.
+      if (file) await savePendingFile(file)
     } catch {
       setBusy(false)
       setNotice('Your browser could not hold the file during sign-in. Allow site storage and try again.')
@@ -187,7 +178,11 @@ export default function ChatPdf() {
 
   // Coming back with the browser's Back button from Google restores a frozen page.
   useEffect(() => {
-    const unfreeze = (event) => event.persisted && setBusy(false)
+    const unfreeze = (event) => {
+      if (!event.persisted) return
+      setBusy(false)
+      if (!api.getToken()) clearPendingFile().catch(() => {}) // came back without signing in
+    }
     window.addEventListener('pageshow', unfreeze)
     return () => window.removeEventListener('pageshow', unfreeze)
   }, [])
@@ -203,8 +198,8 @@ export default function ChatPdf() {
       <main className="page">
         <p className="notice" role="status">{notice}</p>
         {step === 'loading' && <p className="fine">Loading…</p>}
-        {['landing', 'picked', 'signin'].includes(step) && (
-          <Landing step={step} file={file} busy={busy} onFile={pick} onContinue={proceed} onSignIn={signIn} />
+        {(step === 'landing' || step === 'signin') && (
+          <Landing signingIn={step === 'signin'} file={file} busy={busy} onFile={pick} onSignIn={signIn} />
         )}
         {step === 'reading' && <Reading doc={doc} file={file} onRetry={reset} />}
         {['ready', 'answer', 'paywall'].includes(step) && (

@@ -1,11 +1,11 @@
 /**
- * Keeps the chosen PDF in IndexedDB while the browser is away at Google,
- * so the user never has to pick it twice.
+ * Keeps the chosen PDF in IndexedDB only while the browser is away at Google:
+ * written on "Continue with Google", deleted once used.
  */
 const STORE = 'files'
 const KEY = 'pending'
 // An abandoned file is not uploaded into whoever signs in on this browser later.
-const MAX_AGE_MS = 30 * 60 * 1000
+const MAX_AGE_MS = 15 * 60 * 1000
 
 function open() {
   return new Promise((resolve, reject) => {
