@@ -41,30 +41,50 @@ def upsert_google_user(conn, google_sub: str, email: str, name: str) -> tuple[st
 
 
 def get_user(conn, user_id: str):
-    """(email, name, plan, questions_used), or None."""
-    return conn.execute(
-        "SELECT email, name, plan, questions_used FROM users WHERE id = %s", (user_id,),
-    ).fetchone()
+    """(email, name), or None."""
+    return conn.execute("SELECT email, name FROM users WHERE id = %s", (user_id,)).fetchone()
 
 
-def lock_user(conn, user_id: str) -> tuple[str, int]:
-    """(plan, questions_used), holding the user's row until the transaction ends."""
+# The two counters of usage_counters. Only these names are ever put into SQL.
+QUESTIONS, DOCUMENTS = "questions_used", "documents_uploaded"
+
+
+def get_usage(conn, user_id: str, period_start) -> dict:
+    """{questions_used, documents_uploaded} for one period."""
     row = conn.execute(
-        # NO KEY UPDATE: still lets a running ingest insert rows that reference this user.
-        "SELECT plan, questions_used FROM users WHERE id = %s FOR NO KEY UPDATE", (user_id,),
+        "SELECT questions_used, documents_uploaded FROM usage_counters "
+        "WHERE user_id = %s AND period_start = %s", (user_id, period_start),
     ).fetchone()
-    return row or ("free", 0)
+    return dict(zip((QUESTIONS, DOCUMENTS), row or (0, 0)))
 
 
-def add_question_used(conn, user_id: str):
-    conn.execute("UPDATE users SET questions_used = questions_used + 1 WHERE id = %s", (user_id,))
+def reserve_usage(conn, user_id: str, period_start, counter: str, limit: int | None) -> bool:
+    """Count one more, unless that would pass the limit (None = no limit). False if it would.
 
-
-def count_documents(conn, user_id: str) -> int:
-    """Documents that count towards the plan limit. A failed upload does not."""
+    One UPDATE does both the check and the count, so requests arriving together cannot
+    both take the last one.
+    """
+    assert counter in (QUESTIONS, DOCUMENTS)
+    conn.execute(
+        "INSERT INTO usage_counters (user_id, period_start) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+        (user_id, period_start),
+    )
     return conn.execute(
-        "SELECT count(*) FROM documents WHERE user_id = %s AND status <> 'failed'", (user_id,),
-    ).fetchone()[0]
+        f"UPDATE usage_counters SET {counter} = {counter} + 1, updated_at = now() "
+        f"WHERE user_id = %s AND period_start = %s AND (%s::int IS NULL OR {counter} < %s) "
+        f"RETURNING {counter}",
+        (user_id, period_start, limit, limit),
+    ).fetchone() is not None
+
+
+def release_usage(conn, user_id: str, period_start, counter: str):
+    """Give back one reserved with reserve_usage, when the work failed."""
+    assert counter in (QUESTIONS, DOCUMENTS)
+    conn.execute(
+        f"UPDATE usage_counters SET {counter} = GREATEST({counter} - 1, 0), updated_at = now() "
+        "WHERE user_id = %s AND period_start = %s",
+        (user_id, period_start),
+    )
 
 
 def get_document(conn, user_id: str, document_id: str):

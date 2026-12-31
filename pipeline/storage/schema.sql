@@ -1,8 +1,8 @@
 -- docchat database schema (PostgreSQL 16 + pgvector)
 -- Idempotent: safe to run on every app start (init_db).
 -- Existing tables get new columns with ADD COLUMN IF NOT EXISTS.
--- users.plan and users.questions_used are KEPT for now; drop them only
--- after all code reads plans/subscriptions/usage_counters instead.
+-- users.plan and users.questions_used are no longer used for limits (see
+-- usage_counters). users.plan is still read at login; drop both after that.
 
 CREATE EXTENSION IF NOT EXISTS vector;
 
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Still read by the app; see the note at the top.
+-- Old columns; see the note at the top.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS plan           TEXT NOT NULL DEFAULT 'free';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS questions_used INT  NOT NULL DEFAULT 0;
 
@@ -243,11 +243,3 @@ CREATE TABLE IF NOT EXISTS tool_waitlist (
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_waitlist_user_tool  ON tool_waitlist(user_id, tool) WHERE user_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_waitlist_email_tool ON tool_waitlist(lower(email), tool) WHERE email IS NOT NULL;
-
--- =====================================================================
--- ONE-TIME DATA MOVE (run once by hand, then remove from this file)
--- Copies today's users.questions_used into usage_counters.
--- =====================================================================
--- INSERT INTO usage_counters (user_id, period_start, questions_used)
--- SELECT id, created_at::date, COALESCE(questions_used, 0) FROM users
--- ON CONFLICT (user_id, period_start) DO NOTHING;

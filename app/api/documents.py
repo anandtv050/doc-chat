@@ -4,20 +4,19 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
-from app.core.limits import check_document_limit
+from app.core.entitlements import get_entitlements
 from app.core.security import current_user_id
 from app.db.session import get_db
 from pipeline.ingest import ingest_pdf
 from pipeline.storage.pg_store import (
-    create_document, delete_document, get_document, list_documents,
-    list_messages,
+    DOCUMENTS, create_document, delete_document, get_document, list_documents,
+    list_messages, reserve_usage,
 )
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 UPLOAD_DIR = Path("data/uploads")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-MAX_MB = 25
 
 
 @router.post("")
@@ -25,16 +24,21 @@ def upload(file: UploadFile, background: BackgroundTasks,
                  user_id: str = Depends(current_user_id), conn=Depends(get_db)):
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(400, "Only PDF files are supported")
-    data = file.file.read()
-    if len(data) > MAX_MB * 1024 * 1024:
-        raise HTTPException(413, f"File too large (max {MAX_MB} MB)")
+    entitlements = get_entitlements(conn, user_id)
+    limits, period = entitlements["limits"], entitlements["period_start"]
+    max_bytes = limits["max_file_mb"] * 1024 * 1024
+    data = file.file.read(max_bytes + 1)  # never more than needed to know it is too big
+    if len(data) > max_bytes:
+        raise HTTPException(413, f"File too large (max {limits['max_file_mb']} MB)")
 
+    # One transaction: if saving fails, the reservation is undone with it.
     with conn.transaction():
-        check_document_limit(conn, user_id)
+        if not reserve_usage(conn, user_id, period, DOCUMENTS, limits["documents"]):
+            raise HTTPException(402, "free_limit_documents")
         document_id = create_document(conn, user_id, file.filename)
         path = UPLOAD_DIR / f"{document_id}.pdf"
         path.write_bytes(data)
-    background.add_task(ingest_pdf, user_id, document_id, str(path))
+    background.add_task(ingest_pdf, user_id, document_id, str(path), period)
     return {"document_id": document_id, "status": "processing"}
 
 

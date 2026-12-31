@@ -3,13 +3,16 @@ from pipeline.embedding.embedder import embed_texts
 from pipeline.generation.suggest import suggest_questions
 from pipeline.ingestion.pdf_loader import load_pdf
 from pipeline.storage.pg_store import (
-    get_conn, mark_document_failed, mark_document_ready, save_chunks,
-    save_suggestions, set_progress,
+    DOCUMENTS, get_conn, mark_document_failed, mark_document_ready, release_usage,
+    save_chunks, save_suggestions, set_progress,
 )
 
 
-def ingest_pdf(user_id: str, document_id: str, path: str) -> None:
-    """Runs in the background: load -> split -> embed -> save -> suggest -> ready."""
+def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None) -> None:
+    """Runs in the background: load -> split -> embed -> save -> suggest -> ready.
+
+    period_start: where the upload was counted. A failed document is given back.
+    """
     conn = get_conn()
     try:
         pages = load_pdf(path, document_id)
@@ -37,6 +40,9 @@ def ingest_pdf(user_id: str, document_id: str, path: str) -> None:
         mark_document_ready(conn, document_id, len(pages))
     except Exception as e:
         print("INGEST FAILED:", document_id, e)
-        mark_document_failed(conn, document_id)
+        with conn.transaction():
+            mark_document_failed(conn, document_id)
+            if period_start:
+                release_usage(conn, user_id, period_start, DOCUMENTS)
     finally:
         conn.close()

@@ -2,7 +2,7 @@
 from fastapi import HTTPException
 
 from app.core.plans import get_plan
-from pipeline.storage.pg_store import count_documents, get_user
+from pipeline.storage.pg_store import DOCUMENTS, QUESTIONS, get_usage
 
 
 def _left(limit: int | None, used: int) -> int | None:
@@ -28,6 +28,7 @@ def get_entitlements(conn, user_id: str) -> dict:
     plan_id, period_start = row
     plan = get_plan(conn, plan_id)
     limits = {key: plan[key] for key in ("questions", "documents", "max_file_mb")}
-    used = {"questions": get_user(conn, user_id)[3], "documents": count_documents(conn, user_id)}
+    usage = get_usage(conn, user_id, period_start)
+    used = {"questions": usage[QUESTIONS], "documents": usage[DOCUMENTS]}
     remaining = {key: _left(limits[key], used[key]) for key in used}
     return {"plan": plan, "period_start": period_start, "limits": limits, "used": used, "remaining": remaining}
