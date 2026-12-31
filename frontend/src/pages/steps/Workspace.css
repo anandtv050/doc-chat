@@ -3,6 +3,8 @@
 .workspace-body { flex: 1; min-height: 0; display: flex; }
 
 .workspace-body .pdf-pane { flex: 1; min-width: 0; background: var(--pane); }
+/* While the viewer's code is still downloading: below where the toolbar will be. */
+.pdf-fallback { margin: 56px 16px 0; overflow: hidden; border: 1px solid var(--line); }
 
 .chat-pane {
   flex: none; width: clamp(420px, var(--chat-share), 100% - 360px); min-height: 0;

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
 
+import PageSkeleton from '../../components/PageSkeleton.jsx'
 import PaywallCard from '../../components/PaywallCard.jsx'
 import SplitDivider from '../../components/SplitDivider.jsx'
 import { useSplit } from '../../useSplit.js'
@@ -25,7 +26,7 @@ export default function Workspace({ step, doc, file, notice, onRetry, upgrade, o
 
   return (
     <>
-      <Suspense fallback={<section className="pdf-pane" aria-label="Document" />}>
+      <Suspense fallback={<section className="pdf-pane" aria-label="Document"><div className="pdf-fallback"><PageSkeleton page={view.page} /></div></section>}>
         <PdfPane documentId={doc.id} file={file} page={view.page} jump={view.jump}
           cited={view.cited} total={doc.page_count} />
       </Suspense>

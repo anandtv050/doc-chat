@@ -1,0 +1,8 @@
+/* Fills a page box; on its own it takes the shape of an A4 page. */
+.page-skeleton {
+  width: 100%; height: 100%; aspect-ratio: 1 / 1.414; padding: 12% 10%;
+  display: flex; flex-direction: column; gap: 16px; background: var(--paper);
+}
+.skeleton-line { flex: none; height: 8px; border-radius: var(--radius-sm); background: var(--line-soft); }
+.skeleton-line:nth-child(3n) { width: 70%; }
+.page-skeleton p { margin: 8px 0 0; color: var(--muted); font-size: 12px; text-align: center; }

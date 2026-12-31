@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Document, Page, pdfjs } from 'react-pdf'
+import { Document, pdfjs } from 'react-pdf'
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 
 import { getDocumentFile } from '../api.js'
+import PageSkeleton from './PageSkeleton.jsx'
 import './PdfPane.css'
+import PdfSheet from './PdfSheet.jsx'
 import PdfToolbar from './PdfToolbar.jsx'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
@@ -112,7 +114,6 @@ export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = 
   }
 
   const failure = <p className="pdf-pane-note">The preview could not be loaded.</p>
-  const loading = <p className="pdf-pane-note">Loading preview…</p>
 
   return (
     <section className="pdf-pane" aria-label="Document">
@@ -121,18 +122,18 @@ export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = 
         zoom={zoom} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} onZoom={setZoom} />
       <div className="pdf-scroll" ref={scroller} onScroll={onScroll} tabIndex={0}>
         {current.failed && failure}
-        {!current.failed && !current.blob && loading}
-        {current.blob && (
+        {!current.failed && !ratios && ( // fetching, opening or measuring the document
+          <div className="pdf-page pdf-first"><PageSkeleton page={page} /></div>
+        )}
+        {current.blob && !current.failed && (
           <Document file={current.blob} options={OPTIONS} suspense={false}
-            onLoadSuccess={measure} loading={loading} error={failure}>
+            onLoadSuccess={measure} onLoadError={() => setLoaded({ source, failed: true })} loading={null}>
             {ratios?.map((ratio, i) => (
               <div key={i + 1} data-page={i + 1} className={cited.includes(i + 1) ? 'pdf-page is-cited' : 'pdf-page'}
                 style={{ width: pageWidth + 2 * BORDER, height: Math.floor(pageWidth * ratio) + 2 * BORDER }}>
-                {near.has(i + 1) && (
-                  <Page pageNumber={i + 1} width={pageWidth} loading={null}
-                    renderTextLayer={false} renderAnnotationLayer={false}
-                    devicePixelRatio={Math.min(window.devicePixelRatio, 2)} />
-                )}
+                {near.has(i + 1)
+                  ? <PdfSheet number={i + 1} width={pageWidth} />
+                  : <PageSkeleton page={i + 1} />}
               </div>
             ))}
           </Document>
