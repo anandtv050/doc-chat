@@ -4,6 +4,7 @@ import re
 from pipeline.config import MIN_SIMILARITY
 from pipeline.embedding.embedder import embed_query
 from pipeline.generation.llm import chat
+from pipeline.generation.safety import RULES, wrap
 from pipeline.schemas import Chunk
 from pipeline.storage.pg_store import vector_search
 
@@ -20,7 +21,9 @@ Each question must:
 - be short (12 words or fewer), natural and grammatically correct,
 - be open (What, How, When, Who...), not a yes/no question,
 - be clearly answered by the excerpts, using the document's own words.
-Reply with JSON only, best question first: {"questions": ["...?"]}"""
+Reply with JSON only, best question first: {"questions": ["...?"]}
+
+""" + RULES
 
 # Pages that describe the document rather than tell the reader something.
 TITLE_OR_SIGNATURE_MAX_CHARS = 300
@@ -59,8 +62,8 @@ def parse_questions(reply: str) -> list[str]:
 
 def suggest_questions(conn, chunks: list[Chunk], user_id: str, document_id: str, on_reply=None) -> list[str]:
     """Up to 3 questions the document can answer. One LLM call, reported to on_reply."""
-    excerpts = "\n\n---\n\n".join(c.text[:1500] for c in sample_chunks(chunks))
-    reply = chat(PROMPT, excerpts, timeout=TIMEOUT_SECONDS)
+    excerpts = wrap((c.page_number, c.text[:1500]) for c in sample_chunks(chunks))
+    reply = chat(PROMPT, excerpts, timeout=TIMEOUT_SECONDS, max_tokens=400)
     if on_reply:
         on_reply(reply)  # before parsing: the call is paid for even if the reply is unusable
     candidates = parse_questions(reply.text)

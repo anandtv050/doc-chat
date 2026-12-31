@@ -6,17 +6,20 @@ spread across the whole document instead.
 import re
 from typing import NamedTuple
 
+from pipeline.generation.safety import RULES
 from pipeline.generation.suggest import sample_chunks
 from pipeline.storage.pg_store import document_chunks
 
 OVERVIEW_CHUNKS = 12
 
-PROMPT = """You describe a document using ONLY the excerpts below, taken from across the whole document.
-Each excerpt starts with its page number, like [page 2].
+PROMPT = f"""You describe a document using ONLY the excerpts below, taken from across the whole document.
+Each excerpt is in a <document page="N"> tag that gives its page number.
 Rules:
 - Say what the document is and list its main topics. Keep it short.
 - After each point, cite the page like (page 2). For several pages write (page 15) (page 16), never ranges.
-- Reply in the language the question asks for."""
+- Reply in the language the question asks for.
+
+{RULES}"""
 
 _DOC = r"(?:pdf|document|doc|file|book|handbook|report)"
 _THIS = r"(?:this|thsi|the|that)"

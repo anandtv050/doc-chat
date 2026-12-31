@@ -11,7 +11,7 @@ export default function ChatInput({ value, onChange, onSend, hint, busy }) {
     <form className="chat-input" onSubmit={submit}>
       {hint && <div id="question-hint">{hint}</div>}
       <div className="chat-input-row">
-        <input type="text" id="question" value={value} maxLength={500} autoComplete="off"
+        <input type="text" id="question" value={value} autoComplete="off"
           aria-label="Your question" aria-describedby={hint ? 'question-hint' : undefined}
           placeholder="Ask about this document" onChange={(e) => onChange(e.target.value)} />
         <button type="submit" className="btn btn-primary" aria-label="Send question" disabled={busy}>

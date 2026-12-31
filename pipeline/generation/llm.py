@@ -21,6 +21,9 @@ class ChatError(Exception):
     def __init__(self, cause: Exception, latency_ms: int):
         super().__init__(f"{type(cause).__name__}: {cause}")
         self.model, self.latency_ms = DEPLOYMENT, latency_ms
+        # Azure's own safety filter refused the prompt (a jailbreak attempt, for example).
+        self.filtered = (getattr(cause, "code", None) == "content_filter"
+                         or "content management policy" in str(cause))
 
 
 @dataclass
@@ -33,7 +36,7 @@ class Reply:
     latency_ms: int
 
 
-def chat(system: str, user: str, timeout: float | None = None) -> Reply:
+def chat(system: str, user: str, timeout: float | None = None, max_tokens: int = 800) -> Reply:
     """`timeout` (seconds) is a hard limit: no retries. Default: the SDK's own."""
     api = client.with_options(timeout=timeout, max_retries=0) if timeout else client
     started = time.perf_counter()
@@ -41,6 +44,7 @@ def chat(system: str, user: str, timeout: float | None = None) -> Reply:
         response = api.chat.completions.create(
             model=DEPLOYMENT,
             temperature=0,
+            max_tokens=max_tokens,  # the most one call can cost
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
         )
     except Exception as e:

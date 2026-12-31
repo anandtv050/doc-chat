@@ -1,3 +1,4 @@
+import logging
 import time
 
 from pipeline.chunking.token_splitter import encoder, split_pages
@@ -7,9 +8,12 @@ from pipeline.generation.suggest import suggest_questions
 from pipeline.ingestion.pdf_loader import load_pdf
 from pipeline.storage.pg_store import (
     DOCUMENTS, get_user_conn, mark_document_failed, mark_document_ready, release_usage,
-    save_chunks, save_suggestions, set_progress,
+    save_chunks, save_hidden_chars, save_suggestions, set_progress,
 )
 from pipeline.usage import log_call, log_failure
+
+
+log = logging.getLogger("docchat.ingest")
 
 
 def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None) -> None:
@@ -20,6 +24,10 @@ def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None) -> 
     conn = get_user_conn(user_id)
     try:
         pages = load_pdf(path, document_id)
+        hidden = sum(page.hidden_chars for page in pages)
+        if hidden:
+            save_hidden_chars(conn, document_id, hidden)
+        log.info("document=%s hidden_chars_dropped=%d", document_id, hidden)
         chunks = split_pages(pages)
         if not chunks:
             raise ValueError("no text in this PDF (scanned images?)")

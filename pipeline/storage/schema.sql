@@ -94,6 +94,7 @@ ALTER TABLE documents ADD COLUMN IF NOT EXISTS pages_done          INT NOT NULL 
 ALTER TABLE documents ADD COLUMN IF NOT EXISTS suggested_questions JSONB;
 ALTER TABLE documents ADD COLUMN IF NOT EXISTS size_bytes          BIGINT;
 ALTER TABLE documents ADD COLUMN IF NOT EXISTS error               TEXT;          -- why ingest failed
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS hidden_chars        INT NOT NULL DEFAULT 0;  -- invisible text dropped
 ALTER TABLE documents ADD COLUMN IF NOT EXISTS deleted_at          TIMESTAMPTZ;   -- soft delete
 
 CREATE INDEX IF NOT EXISTS idx_documents_user ON documents(user_id) WHERE deleted_at IS NULL;

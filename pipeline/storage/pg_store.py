@@ -136,6 +136,10 @@ def set_progress(conn, document_id: str, pages_done: int, page_count: int):
     )
 
 
+def save_hidden_chars(conn, document_id: str, count: int):
+    conn.execute("UPDATE documents SET hidden_chars = %s WHERE id = %s", (count, document_id))
+
+
 def save_suggestions(conn, document_id: str, questions: list[str]):
     conn.execute(
         "UPDATE documents SET suggested_questions = %s WHERE id = %s",

@@ -4,14 +4,17 @@ from pydantic import BaseModel
 from app.core.entitlements import get_entitlements
 from app.core.security import current_user_id
 from app.db.session import get_db
-from pipeline.generation.answer import NOT_FOUND, answer
+from pipeline.generation.answer import answer
 from pipeline.generation.llm import ChatError
+from pipeline.generation.safety import is_not_found
 from pipeline.storage.pg_store import (
     QUESTIONS, list_documents, release_usage, reserve_usage, save_exchange, save_sources,
 )
 from pipeline.usage import log_call, log_failure
 
 router = APIRouter(tags=["chat"])
+
+MAX_QUESTION_CHARS = 1000
 
 
 class AskRequest(BaseModel):
@@ -21,6 +24,10 @@ class AskRequest(BaseModel):
 
 @router.post("/ask")
 def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
+    if not body.question.strip():
+        raise HTTPException(400, "Type a question first.")
+    if len(body.question) > MAX_QUESTION_CHARS:
+        raise HTTPException(400, f"Your question is too long. Keep it under {MAX_QUESTION_CHARS:,} characters.")
     entitlements = get_entitlements(conn, user_id)
     period = entitlements["period_start"]
     # Reserve before calling the LLM (committed at once, so no lock is held while it runs).
@@ -38,7 +45,9 @@ def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(
         except ChatError as e:
             log_failure(conn, user_id, "question", e.model, e, latency_ms=e.latency_ms,
                         document_id=ids[0] if len(ids) == 1 else None)
-            raise
+            if e.filtered:
+                raise HTTPException(400, "The AI provider's safety filter blocked this. The question or text in the document can set it off.") from e
+            raise HTTPException(502, "The answer service didn't respond. Please try again.") from e
         usage = result.pop("usage", None)  # None when no model was called
         sources = result.pop("sources", [])
         # History belongs to one document; the web app always asks about exactly one.
@@ -57,7 +66,7 @@ def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(
     except BaseException:
         release_usage(conn, user_id, period, QUESTIONS)  # not answered: give it back
         raise
-    if NOT_FOUND in result["answer"]:
+    if is_not_found(result["answer"]):
         release_usage(conn, user_id, period, QUESTIONS)  # nothing found: not counted
     return {**result, "message_id": message_id}
 
