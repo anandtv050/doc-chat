@@ -1,0 +1,50 @@
+# docchat security
+
+## What protects what
+
+| Risk | Protection | Where |
+|---|---|---|
+| One user reading another's data | Row Level Security; every query also filters by user | `pipeline/storage/schema.sql` section 13 |
+| Instructions hidden in a document | Tagged and escaped excerpts, fixed rules, hidden text dropped, citations checked | `pipeline/generation/safety.py`, `pipeline/ingestion/` |
+| Script or data leaks through answers | Answers are plain text; Content-Security-Policy | `app/core/web_security.py` |
+| Malicious uploads | Magic bytes, size and page limits, no encrypted files, parser in its own process | `pipeline/ingestion/sandbox.py` |
+| Abuse | Rate limits per address and per user; plan limits | `app/core/rate_limit.py` |
+| Forged requests | `Origin` must match `FRONTEND_URL` for cookie requests; HttpOnly SameSite=Lax cookie | `app/core/web_security.py` |
+
+Tests: `python -m unittest discover -s tests`. Injection eval (real model calls): `python eval/run_injection.py`.
+
+## Database roles
+
+Requests run as `docchat_app` (own rows only) and the admin panel as `docchat_admin` (all rows).
+The login in `DATABASE_URL` owns the tables and switches role with `SET ROLE`. This catches mistakes
+in our queries. It does **not** contain SQL injection, which could switch back: keep every value
+parameterised. If connections are ever pooled, set the role and `app.user_id` per transaction.
+
+## Before deploying
+
+- Set `FRONTEND_URL` to the public HTTPS address. It turns on `Secure` cookies and HSTS, and it is
+  the only origin that may make changes.
+- Behind a reverse proxy, run uvicorn with `--proxy-headers --forwarded-allow-ips <proxy address>`,
+  or every visitor shares one IP rate limit.
+- Cap the request body size at the proxy (the largest plan allows 100 MB files).
+- The database login needs `CREATEROLE` (or create the two roles by hand first).
+- Use a new `JWT_SECRET` and database password; do not reuse development values.
+
+## Known limits
+
+- Rate limits are kept in memory, per server process.
+- Sign-out clears the cookie but does not revoke the token, which lasts up to 7 days.
+  Blocking a user takes effect at once.
+- The parser process has a time limit but no memory limit: set one on the host or container.
+- A hidden-text check cannot catch text that is visible but easy to miss, or covered in a way that
+  leaves contrast. Treat the model's answer as untrusted whatever was dropped.
+- Azure's content filter can refuse a whole request when a document contains injection wording.
+- Unexpected errors are logged with a traceback by the server, which may quote a database value.
+- `scripts/` are development tools and do print document text.
+
+## Rules for MCP tools and actions (not built yet)
+
+1. Text from a document, or a model reply based on it, can never trigger a tool by itself.
+2. Every action that sends, deletes or changes data needs the user's explicit confirmation in the UI,
+   showing exactly what will happen.
+3. Each tool gets a token with the least privilege it needs, scoped to the signed-in user.
