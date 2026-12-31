@@ -17,10 +17,11 @@ TABLES = ("documents", "chunks", "messages", "message_feedback", "answer_sources
 
 
 def setUpModule():
-    global app, create_access_token, embed_texts, TestClient, Reply
+    global rate_limit, app, create_access_token, embed_texts, TestClient, Reply
     create_database(TEST_DB)
     from fastapi.testclient import TestClient
     from app.core.security import create_access_token
+    from app.core import rate_limit
     from app.main import app
     from pipeline.embedding.embedder import embed_texts
     from pipeline.generation.llm import Reply
@@ -32,6 +33,7 @@ def tearDownModule():
 
 class IsolationTest(unittest.TestCase):
     def setUp(self):
+        rate_limit.reset()
         self.db = store.get_conn()  # the owner: sees everything, to arrange and to check
         self.db.execute("TRUNCATE users CASCADE")
         self.client = TestClient(app)

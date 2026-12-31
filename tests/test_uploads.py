@@ -25,11 +25,12 @@ def make_pdf(pages: int = 1, password: str | None = None) -> bytes:
 
 
 def setUpModule():
-    global app, documents, create_access_token, TestClient, Reply
+    global rate_limit, app, documents, create_access_token, TestClient, Reply
     create_database(TEST_DB)
     from fastapi.testclient import TestClient
     from app.api import documents
     from app.core.security import create_access_token
+    from app.core import rate_limit
     from app.main import app
     from pipeline.generation.llm import Reply
 
@@ -40,6 +41,7 @@ def tearDownModule():
 
 class ParserTest(unittest.TestCase):
     def setUp(self):
+        rate_limit.reset()
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
 
@@ -64,6 +66,7 @@ class ParserTest(unittest.TestCase):
 
 class UploadTest(unittest.TestCase):
     def setUp(self):
+        rate_limit.reset()
         self.db = store.get_conn()
         self.addCleanup(self.db.close)
         self.db.execute("TRUNCATE users CASCADE")

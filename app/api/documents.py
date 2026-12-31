@@ -5,6 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFi
 from fastapi.responses import FileResponse
 
 from app.core.entitlements import get_entitlements
+from app.core.rate_limit import rate_limit
 from app.core.security import current_user_id
 from app.db.session import get_db
 from pipeline.ingest import ingest_pdf
@@ -20,7 +21,7 @@ UPLOAD_DIR = Path(__file__).resolve().parents[2] / "data" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 
-@router.post("")
+@router.post("", dependencies=[rate_limit("upload", 5, 3600)])
 def upload(file: UploadFile, background: BackgroundTasks,
                  user_id: str = Depends(current_user_id), conn=Depends(get_db)):
     if not file.filename.lower().endswith(".pdf"):

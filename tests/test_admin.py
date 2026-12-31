@@ -12,12 +12,13 @@ TEST_DB = "docchat_test_admin"
 
 
 def setUpModule():
-    global app, admin_api, create_access_token, TestClient, FastAPI
+    global rate_limit, app, admin_api, create_access_token, TestClient, FastAPI
     create_database(TEST_DB)
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from app.api import admin as admin_api
     from app.core.security import create_access_token
+    from app.core import rate_limit
     from app.main import app
 
 
@@ -27,6 +28,7 @@ def tearDownModule():
 
 class AdminTest(unittest.TestCase):
     def setUp(self):
+        rate_limit.reset()
         self.db = store.get_conn()
         self.db.execute("TRUNCATE admin_audit_log, users CASCADE")
         self.client = TestClient(app)

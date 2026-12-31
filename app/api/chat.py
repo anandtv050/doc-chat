@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from app.core.entitlements import get_entitlements
+from app.core.rate_limit import rate_limit
 from app.core.security import current_user_id
 from app.db.session import get_db
 from pipeline.generation.answer import answer
@@ -22,7 +23,7 @@ class AskRequest(BaseModel):
     document_ids: list[str] | None = None
 
 
-@router.post("/ask")
+@router.post("/ask", dependencies=[rate_limit("ask", 20, 60)])
 def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
     if not body.question.strip():
         raise HTTPException(400, "Type a question first.")
