@@ -1,0 +1,3 @@
+.crash { max-width: 480px; margin-top: 48px; text-align: center; }
+.crash h1 { margin: 0 0 8px; font-size: 22px; font-weight: 600; }
+.crash p { margin: 0 0 24px; color: var(--muted); }

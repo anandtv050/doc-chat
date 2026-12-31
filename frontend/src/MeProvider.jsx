@@ -6,7 +6,8 @@ import { clearPendingFile } from './pendingFile.js'
 import { MeContext } from './useMe.js'
 
 export default function MeProvider({ children }) {
-  const [me, setMe] = useState(api.getToken() ? undefined : null)
+  const [me, setMe] = useState(null)
+  const [loading, setLoading] = useState(() => Boolean(api.getToken()))
   const [session, setSession] = useState(0) // changes on sign out, so pages start over
 
   const refresh = useCallback(async () => {
@@ -16,7 +17,8 @@ export default function MeProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    if (api.getToken()) api.getMe().then(setMe, () => setMe(null))
+    if (!api.getToken()) return
+    api.getMe().then(setMe, () => setMe(null)).finally(() => setLoading(false))
   }, [])
 
   const signOut = useCallback(async () => {
@@ -27,6 +29,9 @@ export default function MeProvider({ children }) {
     setSession((n) => n + 1)
   }, [])
 
-  const value = useMemo(() => ({ me, setMe, refresh, signOut, session }), [me, refresh, signOut, session])
+  const value = useMemo(
+    () => ({ me, loading, session, setMe, refresh, signOut }),
+    [me, loading, session, refresh, signOut],
+  )
   return <MeContext.Provider value={value}>{children}</MeContext.Provider>
 }

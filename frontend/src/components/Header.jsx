@@ -7,7 +7,7 @@ import Wordmark from './Wordmark.jsx'
 
 /** The one header used on every page. On phones the two page links move to the footer. */
 export default function Header() {
-  const { me, signOut } = useMe()
+  const { me, loading, signOut } = useMe()
   const free = me?.plan === 'free'
 
   return (
@@ -16,7 +16,7 @@ export default function Header() {
       <nav className="header-nav">
         <Link className="header-extra" to="/how-it-works">How it works</Link>
         <Link className="header-extra" to="/how-it-works#pricing">Pricing</Link>
-        {me === null && <a href={LOGIN_URL}>Sign in</a>}
+        {!loading && !me && <a href={LOGIN_URL}>Sign in</a>}
         {me && (
           <>
             {free && (
