@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 
 import Chat from './Chat.jsx'
+import { isPreparing } from './isPreparing.js'
 import Reading from './Reading.jsx'
 import './Workspace.css'
 
@@ -20,7 +21,7 @@ export default function Workspace({ step, doc, file, notice, onRetry, ...chat })
       <section className="chat-pane" aria-label="Conversation">
         <div className="pane-bar mono">
           {doc.file_name}
-          {step === 'reading' && (doc.status === 'failed' ? ' · not read' : ' · reading…')}
+          {step === 'reading' && !isPreparing(doc) && (doc.status === 'failed' ? ' · not read' : ' · reading…')}
         </div>
         <p className="notice" role="status">{notice}</p>
         {step === 'reading'

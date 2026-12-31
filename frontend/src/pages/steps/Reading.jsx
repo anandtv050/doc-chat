@@ -1,7 +1,10 @@
 import ProgressBar from '../../components/ProgressBar.jsx'
+import { isPreparing } from './isPreparing.js'
+import './Reading.css'
 
 export default function Reading({ doc, onRetry }) {
   const failed = doc.status === 'failed'
+  const preparing = isPreparing(doc)
   return (
     <div className="chat-scroll">
       {failed ? (
@@ -10,6 +13,11 @@ export default function Reading({ doc, onRetry }) {
           <p>It may be damaged, password protected, or made only of scanned images.</p>
           <button type="button" className="btn btn-primary" onClick={onRetry}>Try another file</button>
         </div>
+      ) : preparing ? (
+        <p className="preparing" role="status">
+          Preparing a few questions you can ask
+          <span className="dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+        </p>
       ) : (
         <>
           <h1>Reading your document…</h1>

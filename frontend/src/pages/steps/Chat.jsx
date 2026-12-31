@@ -24,8 +24,14 @@ export default function Chat({ doc, exchange, busy, inputLabel, onAsk, onPage, l
         ) : (
           <>
             <h1>Ready. What would you like to know?</h1>
-            <p className="hint">Pick one to start, or type your own below.</p>
-            <SuggestedQuestions questions={doc.suggested_questions} onPick={send} disabled={busy} />
+            {doc.suggested_questions?.length ? (
+              <>
+                <p className="hint">Pick one to start, or type your own below.</p>
+                <SuggestedQuestions questions={doc.suggested_questions} onPick={send} disabled={busy} />
+              </>
+            ) : (
+              <p className="hint">Type your question below.</p>
+            )}
           </>
         )}
       </div>

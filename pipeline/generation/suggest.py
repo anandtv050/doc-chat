@@ -7,6 +7,7 @@ from pipeline.schemas import Chunk
 from pipeline.storage.pg_store import vector_search
 
 FIRST_CHUNKS = 5
+TIMEOUT_SECONDS = 20  # the user is waiting: after this the document is ready without suggestions
 
 PROMPT = """You are given the beginning of a document.
 Write 8 short questions (at most 12 words each) that this text clearly answers.
@@ -16,7 +17,7 @@ One question per line. No numbering, no other text."""
 
 def suggest_questions(conn, chunks: list[Chunk], user_id: str, document_id: str) -> list[str]:
     """Up to 3 questions the document can answer. One LLM call."""
-    reply = chat(PROMPT, "\n\n".join(c.text for c in chunks[:FIRST_CHUNKS]))
+    reply = chat(PROMPT, "\n\n".join(c.text for c in chunks[:FIRST_CHUNKS]), timeout=TIMEOUT_SECONDS)
     lines = [re.sub(r"^\s*(\d+[.)]|[-*•])\s*", "", line).strip() for line in reply.splitlines()]
 
     # answer() refuses questions below MIN_SIMILARITY, so only offer ones that pass it:
