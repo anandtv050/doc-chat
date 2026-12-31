@@ -35,3 +35,6 @@
   .split { grid-template-columns: minmax(0, 1fr); }
   .panel-body { padding: 16px; }
 }
+
+.panel-foot { margin-top: auto; padding-top: 8px; }
+.counter { color: var(--muted-2); }

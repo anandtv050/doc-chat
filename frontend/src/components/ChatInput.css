@@ -1,0 +1,8 @@
+.chat-input { display: flex; flex-direction: column; gap: 8px; }
+.chat-input label { color: var(--muted-2); }
+.chat-input-row { display: flex; gap: 8px; }
+.chat-input input {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 12px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 6px;
+}
+.chat-input .btn { width: 44px; flex: none; padding: 0; }

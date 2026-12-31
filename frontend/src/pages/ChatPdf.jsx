@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import * as api from '../api.js'
 import Header from '../components/Header.jsx'
+import { clearAnswer, loadAnswer, saveAnswer } from '../lastAnswer.js'
 import { clearPendingFile, loadPendingFile, savePendingFile } from '../pendingFile.js'
 import Chat from './steps/Chat.jsx'
 import Landing from './steps/Landing.jsx'
@@ -20,6 +21,7 @@ export default function ChatPdf() {
   const [doc, setDoc] = useState(null)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  const [exchange, setExchange] = useState(null) // { question, answer, pages }
   const started = useRef(false)
 
   const handleError = useCallback((error) => {
@@ -33,8 +35,11 @@ export default function ChatPdf() {
 
   const openDocument = useCallback(async (id) => {
     const next = await api.getDocument(id)
+    const last = loadAnswer(id)
     setDoc(next)
-    setStep(next.status === 'ready' ? 'ready' : 'reading')
+    setExchange(last)
+    if (next.status !== 'ready') return setStep('reading')
+    setStep(last ? 'answer' : 'ready')
   }, [])
 
   /** The free plan's one document is already used: show that one instead. */
@@ -109,6 +114,30 @@ export default function ChatPdf() {
     return () => { stopped = true; clearTimeout(timer) }
   }, [reading, doc?.id, handleError])
 
+  /** Returns the result, or null when the question was not answered. */
+  async function askQuestion(question) {
+    const before = { exchange, step }
+    setBusy(true)
+    setNotice('')
+    setExchange({ question })
+    setStep('answer')
+    try {
+      const result = await api.ask(question, doc.id)
+      const answered = { question, answer: result.answer, pages: result.pages }
+      setExchange(answered)
+      saveAnswer(doc.id, answered)
+      setMe(await api.getMe())
+      return result
+    } catch (error) {
+      setExchange(before.exchange)
+      setStep(before.step)
+      handleError(error)
+      return null
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function pick(picked) {
     setNotice('')
     setFile(picked)
@@ -134,12 +163,14 @@ export default function ChatPdf() {
     await clearPendingFile().catch(() => {})
     setFile(null)
     setDoc(null)
+    setExchange(null)
     setNotice('')
     setStep('landing')
   }
 
   async function signOut() {
     api.clearToken()
+    clearAnswer()
     setMe(null)
     await reset()
   }
@@ -151,11 +182,17 @@ export default function ChatPdf() {
     return () => window.removeEventListener('pageshow', unfreeze)
   }, [])
 
+  const free = me?.plan === 'free'
+  const used = free && me.questions_used >= 1
+  let inputLabel = free ? '1 free question on this document' : 'Ask anything about this document'
+  if (used) inputLabel = 'Your free question is used. The next one is part of the $5 plan.'
+
   return (
     <>
       <Header>
         {me ? (
           <>
+            {free && <span className="counter mono">{used ? 'Free question used' : '1 free question'}</span>}
             <button type="button" className="link" onClick={signOut}>Sign out</button>
             <span className="avatar" title={me.email}>{(me.name || me.email)[0].toUpperCase()}</span>
           </>
@@ -173,7 +210,9 @@ export default function ChatPdf() {
         {step === 'landing' && <Landing onFile={pick} />}
         {step === 'signin' && <SignIn file={file} busy={busy} onSignIn={signIn} onChange={reset} />}
         {step === 'reading' && <Reading doc={doc} file={file} onRetry={reset} />}
-        {step === 'ready' && <Chat doc={doc} file={file} />}
+        {(step === 'ready' || step === 'answer') && (
+          <Chat doc={doc} file={file} exchange={exchange} busy={busy} inputLabel={inputLabel} onAsk={askQuestion} />
+        )}
       </main>
     </>
   )
