@@ -1,0 +1,19 @@
+.tool {
+  display: flex; flex-direction: column; gap: 12px; padding: 24px;
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--ink); text-decoration: none;
+}
+a.tool:hover { border-color: var(--green); }
+.tool-top { display: flex; justify-content: space-between; align-items: center; }
+.tool-icon {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: var(--radius); background: var(--green); color: var(--card);
+}
+.tool-badge { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; color: var(--muted-2); }
+.tool h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.tool p { margin: 0; color: var(--muted); font-size: 15px; }
+.tool-start { margin-top: auto; color: var(--green); font-weight: 500; font-size: 15px; }
+
+.tool-soon { background: var(--card-soon); }
+.tool-soon .tool-icon { background: var(--line-soft); color: var(--muted-2); }
+.tool-soon h2, .tool-soon p { color: var(--muted-2); }

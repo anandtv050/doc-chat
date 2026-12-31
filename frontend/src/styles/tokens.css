@@ -1,0 +1,23 @@
+/* Design tokens: the only colours used anywhere in the app. */
+:root {
+  --paper: #F4F2EC;
+  --card: #FFFFFF;
+  --card-soon: #FAF9F5;
+  --ink: #1A2421;
+  --muted: #4A5551;
+  --muted-2: #6B7571;
+  --line: #DCD7CA;
+  --line-soft: #E6E1D5;
+  --pane: #EAE7DF;
+  --green: #1F4D45;
+  --green-hover: #163A34;
+  --bubble: #E3E8E4;
+  --highlight: #EEDDB0;
+  --highlight-ink: #3A2A0C;
+  --dot: #B07D2E;
+
+  --font-ui: Geist, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --radius-sm: 4px;
+  --radius: 8px;
+}
