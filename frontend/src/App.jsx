@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import ChatPdf from './pages/ChatPdf.jsx'
 import Home from './pages/Home.jsx'
 import HowItWorks from './pages/HowItWorks.jsx'
+import { useMe } from './useMe.js'
 
 /** Start each page at the top, or at the #section in the link. */
 function useScrollToHash() {
@@ -17,8 +18,9 @@ function useScrollToHash() {
 
 export default function App() {
   useScrollToHash()
+  const { session } = useMe()
   return (
-    <Routes>
+    <Routes key={session}>
       <Route path="/" element={<Home />} />
       <Route path="/pdf" element={<ChatPdf />} />
       <Route path="/how-it-works" element={<HowItWorks />} />

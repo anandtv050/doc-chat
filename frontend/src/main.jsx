@@ -6,13 +6,16 @@ import './styles/tokens.css'
 import './styles/base.css'
 import { takeTokenFromUrl } from './api.js'
 import App from './App.jsx'
+import MeProvider from './MeProvider.jsx'
 
 takeTokenFromUrl() // before the router reads the address
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      <MeProvider>
+        <App />
+      </MeProvider>
     </BrowserRouter>
   </StrictMode>,
 )

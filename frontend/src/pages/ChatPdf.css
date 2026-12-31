@@ -3,11 +3,6 @@
 .notice { max-width: 640px; margin: 0 auto 12px; text-align: center; font-size: 14px; }
 .notice:empty { margin: 0; }
 
-.avatar {
-  width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
-  border: 1px solid var(--line); background: var(--card); font-size: 14px; font-weight: 600;
-}
-
 /* Same height for the drop box and the sign-in box. */
 .upload-card { display: flex; flex-direction: column; min-height: 272px; }
 
@@ -33,4 +28,3 @@
 }
 
 .panel-foot { margin-top: auto; padding-top: 8px; }
-.counter { color: var(--muted-2); }

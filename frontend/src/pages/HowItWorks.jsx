@@ -6,10 +6,7 @@ import './HowItWorks.css'
 export default function HowItWorks() {
   return (
     <>
-      <Header>
-        <Link to="/">Home</Link>
-        <Link to="/pdf">Chat with PDF</Link>
-      </Header>
+      <Header />
       <main className="page prose">
         <h1 className="title">How docchat works</h1>
         <p>Upload a PDF, wait while it is read, then ask a question. The answer comes only from your document.</p>

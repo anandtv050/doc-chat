@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 
 import * as api from '../api.js'
+import Footer from '../components/Footer.jsx'
 import Header from '../components/Header.jsx'
-import { clearAnswer, loadAnswer, saveAnswer } from '../lastAnswer.js'
+import { loadAnswer, saveAnswer } from '../lastAnswer.js'
 import { clearPendingFile, loadPendingFile, savePendingFile } from '../pendingFile.js'
+import { useMe } from '../useMe.js'
 import Chat from './steps/Chat.jsx'
 import Landing from './steps/Landing.jsx'
 import Reading from './steps/Reading.jsx'
@@ -15,7 +16,7 @@ const POLL_MS = 1000
 /** One page, several steps: loading → landing → signin → reading → ready → answer → paywall. */
 export default function ChatPdf() {
   const [step, setStep] = useState(api.getToken() ? 'loading' : 'landing')
-  const [me, setMe] = useState(null)
+  const { me, setMe, refresh } = useMe()
   const [file, setFile] = useState(null) // the PDF picked in this browser, if any
   const [doc, setDoc] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -31,7 +32,7 @@ export default function ChatPdf() {
     } else {
       setNotice(error.message)
     }
-  }, [])
+  }, [setMe])
 
   const openDocument = useCallback(async (id) => {
     const next = await api.getDocument(id)
@@ -59,7 +60,7 @@ export default function ChatPdf() {
       setFile(picked)
       setDoc({ id, file_name: picked.name, status: 'processing' })
       setStep('reading')
-      setMe(await api.getMe())
+      await refresh()
     } catch (error) {
       if (error.status === 402) {
         await clearPendingFile()
@@ -74,7 +75,7 @@ export default function ChatPdf() {
     } finally {
       setBusy(false)
     }
-  }, [handleError, openExisting])
+  }, [handleError, openExisting, refresh])
 
   // On arrival (including back from Google): restore the saved file or the existing document.
   useEffect(() => {
@@ -85,12 +86,12 @@ export default function ChatPdf() {
       const pending = await loadPendingFile().catch(() => null)
       if (pending) setFile(pending)
       if (!api.getToken()) return setStep(pending ? 'signin' : 'landing')
-      setMe(await api.getMe())
+      await refresh()
       if (pending) await upload(pending)
       else await openExisting()
     }
     start().catch(handleError)
-  }, [upload, openExisting, handleError])
+  }, [upload, openExisting, handleError, refresh])
 
   // While the document is being read, ask for progress about once a second.
   const reading = step === 'reading' && doc?.status === 'processing'
@@ -126,7 +127,7 @@ export default function ChatPdf() {
       const answered = { question, answer: result.answer, pages: result.pages }
       setExchange(answered)
       saveAnswer(doc.id, answered)
-      api.getMe().then(setMe).catch(() => {}) // update the counter without delaying the page jump
+      refresh().catch(() => {}) // update the counter without delaying the page jump
       return result
     } catch (error) {
       setExchange(before.exchange)
@@ -173,13 +174,6 @@ export default function ChatPdf() {
     setStep('landing')
   }
 
-  async function signOut() {
-    api.clearToken()
-    clearAnswer()
-    setMe(null)
-    await reset()
-  }
-
   // Coming back with the browser's Back button from Google restores a frozen page.
   useEffect(() => {
     const unfreeze = (event) => event.persisted && setBusy(false)
@@ -194,21 +188,7 @@ export default function ChatPdf() {
 
   return (
     <>
-      <Header>
-        {me ? (
-          <>
-            {free && <span className="counter mono">{used ? 'Free question used' : '1 free question'}</span>}
-            <button type="button" className="link" onClick={signOut}>Sign out</button>
-            <span className="avatar" title={me.email}>{(me.name || me.email)[0].toUpperCase()}</span>
-          </>
-        ) : (
-          <>
-            <Link to="/how-it-works">How it works</Link>
-            <Link to="/how-it-works#pricing">Pricing</Link>
-            <a href={api.LOGIN_URL}>Sign in</a>
-          </>
-        )}
-      </Header>
+      <Header />
       <main className="page">
         <p className="notice" role="status">{notice}</p>
         {step === 'loading' && <p className="fine">Loading…</p>}
@@ -224,6 +204,7 @@ export default function ChatPdf() {
           />
         )}
       </main>
+      <Footer />
     </>
   )
 }
