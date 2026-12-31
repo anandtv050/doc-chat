@@ -21,7 +21,7 @@ for user_id, email in conn.execute("SELECT id, email FROM users ORDER BY email")
     ).fetchone()
     count, cost = conn.execute(
         "SELECT count(*), COALESCE(sum(cost_usd), 0) FROM usage_events "
-        "WHERE user_id = %s AND kind = 'question' AND (created_at AT TIME ZONE 'UTC')::date >= %s",
+        "WHERE user_id = %s AND kind = 'question' AND error IS NULL AND (created_at AT TIME ZONE 'UTC')::date >= %s",
         (user_id, since),
     ).fetchone()
     answers, answer_cost = answers + count, answer_cost + float(cost)

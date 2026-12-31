@@ -5,10 +5,11 @@ from app.core.entitlements import get_entitlements
 from app.core.security import current_user_id
 from app.db.session import get_db
 from pipeline.generation.answer import answer
+from pipeline.generation.llm import ChatError
 from pipeline.storage.pg_store import (
     QUESTIONS, list_documents, release_usage, reserve_usage, save_exchange, save_sources,
 )
-from pipeline.usage import log_call
+from pipeline.usage import log_call, log_failure
 
 router = APIRouter(tags=["chat"])
 
@@ -30,7 +31,12 @@ def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(
         ids = [i for i in (body.document_ids or ready) if i in ready]
         if not ids:
             raise HTTPException(400, "No ready documents to search")
-        result = answer(conn, body.question, user_id, ids)
+        try:
+            result = answer(conn, body.question, user_id, ids)
+        except ChatError as e:
+            log_failure(conn, user_id, "question", e.model, e, latency_ms=e.latency_ms,
+                        document_id=ids[0] if len(ids) == 1 else None)
+            raise
         usage = result.pop("usage", None)  # None when no model was called
         sources = result.pop("sources", [])
         # History belongs to one document; the web app always asks about exactly one.

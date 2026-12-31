@@ -163,6 +163,8 @@ CREATE TABLE IF NOT EXISTS usage_events (
     created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE usage_events ADD COLUMN IF NOT EXISTS error TEXT;   -- set when the call failed
+
 CREATE INDEX IF NOT EXISTS idx_usage_events_user_time ON usage_events(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_usage_events_kind_time ON usage_events(kind, created_at);
 

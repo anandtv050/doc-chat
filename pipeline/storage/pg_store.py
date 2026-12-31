@@ -142,13 +142,13 @@ def save_sources(conn, message_id: int, sources: list[dict]):
 
 def record_usage(conn, user_id: str, kind: str, model: str, tokens_in: int, tokens_out: int, cost: float,
                  latency_ms: int | None = None, document_id: str | None = None,
-                 message_id: int | None = None, period_start=None):
+                 message_id: int | None = None, period_start=None, error: str | None = None):
     """One usage_events row, and its cost added to the period's counter, together."""
     with conn.transaction():
         conn.execute(
             "INSERT INTO usage_events (user_id, document_id, message_id, kind, model, tokens_in, "
-            "tokens_out, cost_usd, latency_ms) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
-            (user_id, document_id, message_id, kind, model, tokens_in, tokens_out, cost, latency_ms),
+            "tokens_out, cost_usd, latency_ms, error) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (user_id, document_id, message_id, kind, model, tokens_in, tokens_out, cost, latency_ms, error),
         )
         if period_start:
             conn.execute(

@@ -15,6 +15,14 @@ client = AzureOpenAI(
 DEPLOYMENT = os.environ["AZURE_OPENAI_CHAT_DEPLOYMENT"]
 
 
+class ChatError(Exception):
+    """A chat call that failed or timed out. The original error is its __cause__."""
+
+    def __init__(self, cause: Exception, latency_ms: int):
+        super().__init__(f"{type(cause).__name__}: {cause}")
+        self.model, self.latency_ms = DEPLOYMENT, latency_ms
+
+
 @dataclass
 class Reply:
     """What one chat call returned, and what it used."""
@@ -29,11 +37,14 @@ def chat(system: str, user: str, timeout: float | None = None) -> Reply:
     """`timeout` (seconds) is a hard limit: no retries. Default: the SDK's own."""
     api = client.with_options(timeout=timeout, max_retries=0) if timeout else client
     started = time.perf_counter()
-    response = api.chat.completions.create(
-        model=DEPLOYMENT,
-        temperature=0,
-        messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-    )
+    try:
+        response = api.chat.completions.create(
+            model=DEPLOYMENT,
+            temperature=0,
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+        )
+    except Exception as e:
+        raise ChatError(e, round((time.perf_counter() - started) * 1000)) from e
     usage = response.usage
     return Reply(
         text=response.choices[0].message.content,

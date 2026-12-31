@@ -13,3 +13,12 @@ def log_call(conn, user_id: str, kind: str, model: str, tokens_in: int = 0, toke
                      cost_usd(model, tokens_in, tokens_out), **details)
     except Exception as e:
         print("USAGE LOG FAILED:", kind, user_id, e)
+
+
+def log_failure(conn, user_id: str, kind: str, model: str, error: Exception, **details):
+    """A model call that failed or timed out. Tokens and cost are unknown, so 0. Never raises."""
+    try:
+        record_usage(conn, user_id, kind, model, 0, 0, 0,
+                     error=f"{type(error).__name__}: {error}"[:500], **details)
+    except Exception as e:
+        print("USAGE LOG FAILED:", kind, user_id, e)
