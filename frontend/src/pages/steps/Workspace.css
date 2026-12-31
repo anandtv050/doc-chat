@@ -19,6 +19,9 @@
 .chat-scroll h1 { margin: 0; font-size: 22px; font-weight: 600; }
 .chat-scroll p { margin: 0; }
 .chat-scroll .ready-line { font-size: 16px; line-height: 1.65; }
+/* Nothing asked yet: the file and the invitation sit in the middle of the pane. */
+.chat-scroll > .chat-empty { margin-block: auto; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.chat-empty .file-name { flex: none; justify-content: center; }
 .chat-scroll .progress-text { color: var(--muted-2); }
 .chat-foot { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 12px 24px 16px; }
 

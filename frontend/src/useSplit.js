@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const KEY = 'docchat_split'
+const KEY = 'docchat:split'
 const DEFAULT_CHAT_SHARE = 0.55
 
 /** The chat pane's share of the width (the PDF gets the rest), remembered in this browser. */

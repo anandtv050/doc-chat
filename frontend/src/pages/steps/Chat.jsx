@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import ChatInput from '../../components/ChatInput.jsx'
 import ChatMessage from '../../components/ChatMessage.jsx'
+import FileName from '../../components/FileName.jsx'
 import PaywallCard from '../../components/PaywallCard.jsx'
 import SuggestedQuestions from '../../components/SuggestedQuestions.jsx'
 
@@ -28,11 +29,12 @@ export default function Chat({
     <>
       <div className="chat-scroll" ref={scroller} aria-live="polite">
         {messages.map((message, i) => <ChatMessage key={i} {...message} onPage={onPage} />)}
-        {messages.length === 0 && canAsk && (
-          <>
+        {messages.length === 0 && (
+          <div className="chat-empty">
+            <FileName name={doc.file_name} />
             <p className="ready-line">Ask anything about this document.</p>
-            <SuggestedQuestions questions={doc.suggested_questions} onPick={send} disabled={busy} />
-          </>
+            {canAsk && <SuggestedQuestions questions={doc.suggested_questions} onPick={send} disabled={busy} />}
+          </div>
         )}
       </div>
       <div className="chat-foot">
