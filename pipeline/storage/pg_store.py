@@ -101,7 +101,7 @@ def save_exchange(conn, user_id: str, document_id: str, question: str, reply: st
     """A question and its answer, in that order."""
     conn.execute(
         "INSERT INTO messages (user_id, document_id, role, text, pages) "
-        "VALUES (%s, %s, 'user', %s, NULL), (%s, %s, 'assistant', %s, %s)",
+        "VALUES (%s, %s, 'user', %s, '[]'), (%s, %s, 'assistant', %s, %s)",
         (user_id, document_id, question, user_id, document_id, reply, Jsonb(pages)),
     )
 
