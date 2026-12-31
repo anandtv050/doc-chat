@@ -1,0 +1,9 @@
+.rated { margin-bottom: 12px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.rated-meta { margin: 0 0 8px; color: var(--muted); }
+.rated dl { display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; margin: 0 0 8px; }
+.rated dt { color: var(--muted-2); }
+.rated dd { margin: 0; overflow-wrap: anywhere; }
+.rated-answer { white-space: pre-wrap; }
+/* Small tables inside a card: no sticky header. */
+.table.sources { width: auto; }
+.table.sources th { position: static; }
