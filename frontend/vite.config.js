@@ -25,6 +25,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true, // the backend redirects here after login, so the port must not drift
     proxy: {
+      '/api': API,
       '/auth': API,
       '/documents': API,
       '/ask': API,

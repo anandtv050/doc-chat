@@ -1,0 +1,36 @@
+.admin { height: 100dvh; display: flex; font-size: 14px; }
+.admin-side { flex: none; width: 200px; padding: 16px 12px; border-right: 1px solid var(--line); }
+.admin-brand { display: flex; align-items: baseline; gap: 8px; padding: 0 12px 16px; }
+.admin-side nav { display: flex; flex-direction: column; gap: 2px; }
+.admin-side nav a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 6px;
+  color: var(--muted); text-decoration: none;
+}
+.admin-side nav a:hover { color: var(--ink); }
+.admin-side nav a.active { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.admin-main { flex: 1; min-width: 0; overflow: auto; padding: 0 24px 32px; }
+.admin-main h1 { margin: 24px 0 16px; font-size: 22px; font-weight: 600; }
+.admin-main h2 { margin: 28px 0 8px; font-size: 15px; font-weight: 600; }
+.admin-main .num { font-family: var(--font-mono); font-size: 13px; }
+.muted { color: var(--muted-2); }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.toolbar input, .toolbar select, .dialog select {
+  min-height: 36px; padding: 0 10px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px; font: inherit;
+}
+.toolbar .btn, .pager .btn { min-height: 36px; padding: 0 12px; }
+.btn[aria-pressed="true"] { border-color: var(--ink); }
+
+.table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 1px solid var(--line); }
+.table th, .table td { padding: 6px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+.table th { position: sticky; top: 0; background: var(--paper); border-bottom: 1px solid var(--line); font-weight: 500; white-space: nowrap; }
+.table td { overflow-wrap: anywhere; }
+.table a { color: var(--ink); }
+.pager { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+
+@media (min-width: 1024px) { .admin-small { display: none; } }
+@media (max-width: 1023px) {
+  .admin { display: none; }
+  .admin-small { margin: 40vh 24px 0; text-align: center; }
+}

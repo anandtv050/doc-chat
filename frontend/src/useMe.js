@@ -5,6 +5,7 @@ const SIGNED_OUT = {
   me: null,
   plans: [],
   loading: false,
+  suspended: false,
   session: 0,
   setMe: () => {},
   refresh: async () => null,

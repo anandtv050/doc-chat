@@ -1,10 +1,13 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as HTTPError
 
-from app.api import auth, chat, documents, me, messages, plans
+from app.api import admin, auth, chat, documents, me, messages, plans
+from app.api.admin.gate import admin_gate
 from pipeline.storage.pg_store import get_conn, init_db
 
 DIST = Path(__file__).parent.parent / "frontend" / "dist"
@@ -18,6 +21,9 @@ app.include_router(chat.router)
 app.include_router(me.router)
 app.include_router(plans.router)
 app.include_router(messages.router)
+# Not listed in /docs: the panel is not advertised.
+app.include_router(admin.router, include_in_schema=False)
+app.middleware("http")(admin_gate)
 
 
 @app.get("/health")
@@ -40,3 +46,12 @@ if DIST.is_dir():
     @app.get("/favicon.svg", include_in_schema=False)
     def favicon():
         return FileResponse(DIST / "favicon.svg")
+
+    @app.exception_handler(404)
+    async def not_found(request: Request, exc: HTTPError):
+        """A browser opening any other URL gets the app, which shows its own "not found" page
+        (/3eye included, so it looks like any unknown address)."""
+        wants_page = request.method == "GET" and "text/html" in request.headers.get("accept", "")
+        if wants_page and not request.url.path.startswith("/api/"):
+            return FileResponse(DIST / "index.html", status_code=404, headers={"Cache-Control": "no-cache"})
+        return await http_exception_handler(request, exc)

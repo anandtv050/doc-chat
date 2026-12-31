@@ -1,0 +1,34 @@
+import { NavLink, Route, Routes } from 'react-router-dom'
+
+import Wordmark from '../components/Wordmark.jsx'
+import NotFound from '../pages/NotFound.jsx'
+import './admin.css'
+
+const PAGES = [
+]
+
+export default function AdminApp() {
+  return (
+    <>
+      <p className="admin-small">Open on a larger screen</p>
+      <div className="admin">
+        <aside className="admin-side">
+          <div className="admin-brand"><Wordmark /><span className="mono">3eye</span></div>
+          <nav aria-label="Admin">
+            {PAGES.map(({ path, label }) => (
+              <NavLink key={label} to={`/3eye${path}`} end={path === ''}>{label}</NavLink>
+            ))}
+          </nav>
+        </aside>
+        <main className="admin-main">
+          <Routes>
+            {PAGES.map(({ path, element, detail }) => (
+              <Route key={path} path={detail || path || '/'} element={element} />
+            ))}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </main>
+      </div>
+    </>
+  )
+}

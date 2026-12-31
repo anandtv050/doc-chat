@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 
 from app.core.entitlements import get_entitlements
 from app.core.plans import next_plan
-from app.core.security import current_user_id, optional_user_id
+from app.core.security import check_account, current_user_id, optional_user_id
 from app.db.session import get_db
 from pipeline.storage.pg_store import get_user
 
@@ -25,4 +25,5 @@ def session(user_id: str | None = Depends(optional_user_id), conn=Depends(get_db
     """What the web app asks on load: the same as /me, or null (not an error) when signed out."""
     if not user_id or not get_user(conn, user_id):
         return None
+    check_account(conn, user_id)  # 403 when blocked: the web app then says so
     return me(user_id, conn)

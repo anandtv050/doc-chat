@@ -48,19 +48,12 @@ CREATE TABLE IF NOT EXISTS plans (
 );
 
 -- Free plan: 1 question and 1 document in total (period handled in code).
--- Plus/Pro numbers are placeholders: change them here, not in code.
+-- This only fills an empty table: edits made in the database are kept.
 INSERT INTO plans (id, name, price_cents, monthly_questions, max_documents, max_file_mb, features, sort_order) VALUES
     ('free', 'Free',    0,    1,    1, 25, '{"multi_doc": false, "mcp": false}', 0),
     ('plus', 'Plus',  500,  300,   20, 50, '{"multi_doc": true,  "mcp": false}', 1),
     ('pro',  'Pro',  1200, 1000,  100, 100,'{"multi_doc": true,  "mcp": true}',  2)
-ON CONFLICT (id) DO UPDATE SET
-    name = EXCLUDED.name,
-    price_cents = EXCLUDED.price_cents,
-    monthly_questions = EXCLUDED.monthly_questions,
-    max_documents = EXCLUDED.max_documents,
-    max_file_mb = EXCLUDED.max_file_mb,
-    features = EXCLUDED.features,
-    sort_order = EXCLUDED.sort_order;
+ON CONFLICT (id) DO NOTHING;
 
 -- =====================================================================
 -- 3. SUBSCRIPTIONS  (no active row = user is on 'free')

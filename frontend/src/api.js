@@ -24,11 +24,13 @@ async function request(path, options = {}) {
   throw new ApiError(response.status, body.detail)
 }
 
-const json = async (path, options) => (await request(path, options)).json()
+export const json = async (path, options) => (await request(path, options)).json()
 
 /** The signed-in user, or null. */
 export const getSession = () => json('/auth/session')
 export const getPlans = () => json('/plans')
+/** Fails with 404 unless the signed-in user is an admin. */
+export const checkAdmin = () => json('/api/3eye/me')
 export const logout = () => request('/auth/logout', { method: 'POST' })
 export const listDocuments = () => json('/documents')
 export const getDocument = (id) => json(`/documents/${id}`)
@@ -41,7 +43,7 @@ export function uploadDocument(file) {
   return json('/documents', { method: 'POST', body: form })
 }
 
-const sendJson = (method, path, body) =>
+export const sendJson = (method, path, body) =>
   request(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
 /** feedback: { rating: 1 | -1, reason?, comment? } */
