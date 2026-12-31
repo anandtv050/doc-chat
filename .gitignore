@@ -2,3 +2,7 @@
 venv/
 __pycache__/
 data/
+
+# copies of .env (they hold secrets)
+.env.*
+!.env.example
