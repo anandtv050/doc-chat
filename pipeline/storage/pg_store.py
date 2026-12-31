@@ -57,6 +57,15 @@ def mark_document_failed(conn, document_id: str):
     conn.execute("UPDATE documents SET status = 'failed' WHERE id = %s", (document_id,))
 
 
+def delete_document(conn, user_id: str, document_id: str) -> bool:
+    """Delete one of this user's documents (its chunks go with it). False if not found."""
+    row = conn.execute(
+        "DELETE FROM documents WHERE id = %s AND user_id = %s RETURNING id",
+        (document_id, user_id),
+    ).fetchone()
+    return row is not None
+
+
 def list_documents(conn, user_id: str):
     return conn.execute(
         "SELECT id, file_name, page_count, status FROM documents "

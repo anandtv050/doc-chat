@@ -8,7 +8,7 @@ init_db(get_conn())
 
 app.include_router(auth.router)
 app.include_router(documents.router)
-app.include_router(chat.router)
+app.include_router(chat.router, prefix="/chat")
 
 
 @app.get("/health")

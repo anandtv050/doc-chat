@@ -37,3 +37,8 @@ def current_user(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> dict:
     except jwt.PyJWTError as exc:
         raise HTTPException(401, "Invalid or expired token") from exc
     return {"id": payload["sub"], "plan": payload["plan"]}
+
+
+def current_user_id(user: dict = Depends(current_user)) -> str:
+    """FastAPI dependency: just the logged-in user's ID."""
+    return user["id"]

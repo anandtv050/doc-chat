@@ -1,6 +1,23 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 
-from app.core.security import current_user
+from app.core.security import current_user_id
 from app.db.session import get_db
+from pipeline.generation.answer import answer
+from pipeline.storage.pg_store import list_documents
 
 router = APIRouter(tags=["chat"])
+
+
+class AskRequest(BaseModel):
+    question: str
+    document_ids: list[str] | None = None
+
+
+@router.post("/ask")
+def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
+    ready = [str(d[0]) for d in list_documents(conn, user_id) if d[3] == "ready"]
+    ids = [i for i in (body.document_ids or ready) if i in ready]
+    if not ids:
+        raise HTTPException(400, "No ready documents to search")
+    return answer(conn, body.question, user_id, ids)
