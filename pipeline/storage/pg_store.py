@@ -97,6 +97,23 @@ def save_suggestions(conn, document_id: str, questions: list[str]):
     )
 
 
+def save_exchange(conn, user_id: str, document_id: str, question: str, reply: str, pages: list[int]):
+    """A question and its answer, in that order."""
+    conn.execute(
+        "INSERT INTO messages (user_id, document_id, role, text, pages) "
+        "VALUES (%s, %s, 'user', %s, NULL), (%s, %s, 'assistant', %s, %s)",
+        (user_id, document_id, question, user_id, document_id, reply, Jsonb(pages)),
+    )
+
+
+def list_messages(conn, user_id: str, document_id: str):
+    """(role, text, pages) of this user's conversation about a document, oldest first."""
+    return conn.execute(
+        "SELECT role, text, pages FROM messages WHERE user_id = %s AND document_id = %s ORDER BY id",
+        (user_id, document_id),
+    ).fetchall()
+
+
 def mark_document_ready(conn, document_id: str, page_count: int):
     conn.execute(
         "UPDATE documents SET status = 'ready', page_count = %s WHERE id = %s",

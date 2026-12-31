@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import * as api from './api.js'
-import { clearAnswer } from './lastAnswer.js'
 import { clearPendingFile } from './pendingFile.js'
 import { MeContext } from './useMe.js'
 
@@ -22,7 +21,6 @@ export default function MeProvider({ children }) {
 
   const signOut = useCallback(async () => {
     await api.logout() // if this fails we stay signed in, because the cookie is still there
-    clearAnswer()
     await clearPendingFile().catch(() => {})
     setMe(null)
     setSession((n) => n + 1)

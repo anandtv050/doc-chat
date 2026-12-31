@@ -31,6 +31,7 @@ export const getSession = () => json('/auth/session')
 export const logout = () => request('/auth/logout', { method: 'POST' })
 export const listDocuments = () => json('/documents')
 export const getDocument = (id) => json(`/documents/${id}`)
+export const getMessages = (id) => json(`/documents/${id}/messages`)
 export const getDocumentFile = async (id) => (await request(`/documents/${id}/file`)).blob()
 
 export function uploadDocument(file) {

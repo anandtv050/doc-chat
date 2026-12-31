@@ -4,9 +4,8 @@ import * as api from '../api.js'
 import Footer from '../components/Footer.jsx'
 import Header from '../components/Header.jsx'
 import InputHint from '../components/InputHint.jsx'
-import { loadAnswer, saveAnswer } from '../lastAnswer.js'
 import { clearPendingFile, loadPendingFile, savePendingFile } from '../pendingFile.js'
-import { planOf } from '../plans.js'
+import { outOfQuestions, planOf } from '../plans.js'
 import { useMe } from '../useMe.js'
 import Landing from './steps/Landing.jsx'
 import Workspace from './steps/Workspace.jsx'
@@ -24,7 +23,7 @@ export default function ChatPdf() {
   const [lockedQuestion, setLockedQuestion] = useState('') // waiting behind the paywall
   const [upgrade, setUpgrade] = useState(null) // paywall opened by hand: 'plan' or 'documents'
   const [notice, setNotice] = useState('')
-  const [exchange, setExchange] = useState(null) // { question, answer, pages }
+  const [messages, setMessages] = useState([]) // { role, text, pages }, oldest first
   const started = useRef(false)
 
   const handleError = useCallback((error) => {
@@ -37,12 +36,11 @@ export default function ChatPdf() {
   }, [setMe])
 
   const openDocument = useCallback(async (id) => {
-    const next = await api.getDocument(id)
-    const last = loadAnswer(id)
+    const [next, history] = await Promise.all([api.getDocument(id), api.getMessages(id)])
     setDoc(next)
-    setExchange(last)
+    setMessages(history)
     if (next.status !== 'ready') return setStep('reading')
-    setStep(last ? 'answer' : 'ready')
+    setStep(history.length ? 'answer' : 'ready')
   }, [])
 
   /** The free plan's one document is already used: show that one instead. */
@@ -56,6 +54,7 @@ export default function ChatPdf() {
   const upload = useCallback(async (picked) => {
     setNotice('')
     setFile(picked)
+    setMessages([])
     setDoc({ file_name: picked.name, status: 'processing' }) // no id until the server has it
     setStep('reading')
     try {
@@ -121,20 +120,20 @@ export default function ChatPdf() {
 
   /** Returns the result, or null when the question was not answered. */
   async function askQuestion(question) {
-    const before = { exchange, step }
+    const before = { messages, step }
     setBusy(true)
     setNotice('')
-    setExchange({ question })
+    // Show the question at once, with a waiting line in the answer's place.
+    const asked = [...messages, { role: 'user', text: question }]
+    setMessages([...asked, { role: 'assistant' }])
     setStep('answer')
     try {
       const result = await api.ask(question, doc.id)
-      const answered = { question, answer: result.answer, pages: result.pages }
-      setExchange(answered)
-      saveAnswer(doc.id, answered)
+      setMessages([...asked, { role: 'assistant', text: result.answer, pages: result.pages }])
       refresh().catch(() => {}) // update the counter without delaying the page jump
       return result
     } catch (error) {
-      setExchange(before.exchange)
+      setMessages(before.messages)
       if (error.status === 402) {
         setLockedQuestion(question)
         setStep('paywall')
@@ -173,7 +172,7 @@ export default function ChatPdf() {
     await clearPendingFile().catch(() => {})
     setFile(null)
     setDoc(null)
-    setExchange(null)
+    setMessages([])
     setNotice('')
     setUpgrade(null)
     setStep('landing')
@@ -208,10 +207,10 @@ export default function ChatPdf() {
           <Workspace
             step={step} doc={doc} file={file} notice={notice} onRetry={reset}
             upgrade={upgrade} onCloseUpgrade={() => setUpgrade(null)}
-            exchange={exchange} busy={busy} onAsk={askQuestion}
+            messages={messages} canAsk={!outOfQuestions(me)} busy={busy} onAsk={askQuestion}
             hint={<InputHint me={me} onUpgrade={() => setUpgrade('plan')} />}
             lockedQuestion={step === 'paywall' ? lockedQuestion : ''}
-            onNotNow={() => setStep(exchange ? 'answer' : 'ready')}
+            onNotNow={() => setStep(messages.length ? 'answer' : 'ready')}
           />
         </main>
       ) : (

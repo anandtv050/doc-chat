@@ -15,15 +15,19 @@ const PdfPane = lazy(() => import('../../components/PdfPane.jsx'))
  * the right. The PDF pane stays mounted from step to step, so it never reloads.
  */
 export default function Workspace({ step, doc, file, notice, onRetry, upgrade, onCloseUpgrade, ...chat }) {
-  const [view, setView] = useState({ page: chat.exchange?.pages?.[0] || 1, jump: 0 })
+  // Open where the latest answer pointed; `cited` pages carry the highlight bar.
+  const [view, setView] = useState(() => {
+    const cited = chat.messages.findLast((m) => m.role === 'assistant')?.pages || []
+    return { page: cited[0] || 1, cited, jump: 0 }
+  })
   const [chatShare, setChatShare] = useSplit()
-  const showPage = (page) => setView(({ jump }) => ({ page, jump: jump + 1 }))
+  const showPage = (page, cited) => setView(({ jump }) => ({ page, cited, jump: jump + 1 }))
 
   return (
     <>
       <Suspense fallback={<section className="pdf-pane" aria-label="Document" />}>
         <PdfPane documentId={doc.id} file={file} page={view.page} jump={view.jump}
-          cited={chat.exchange?.pages} total={doc.page_count} />
+          cited={view.cited} total={doc.page_count} />
       </Suspense>
       <SplitDivider share={chatShare} onChange={setChatShare} />
       <section className="chat-pane" aria-label="Conversation" style={{ '--chat-share': `${chatShare * 100}%` }}>

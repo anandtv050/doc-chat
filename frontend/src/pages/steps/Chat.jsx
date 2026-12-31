@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import ChatInput from '../../components/ChatInput.jsx'
 import ChatMessage from '../../components/ChatMessage.jsx'
@@ -6,22 +6,29 @@ import PaywallCard from '../../components/PaywallCard.jsx'
 import SuggestedQuestions from '../../components/SuggestedQuestions.jsx'
 
 /** The ready, answer and paywall steps: messages, then the input pinned under them. */
-export default function Chat({ doc, exchange, busy, hint, onAsk, onPage, lockedQuestion, onNotNow, upgrade, onCloseUpgrade }) {
+export default function Chat({
+  doc, messages, canAsk, busy, hint, onAsk, onPage, lockedQuestion, onNotNow, upgrade, onCloseUpgrade,
+}) {
   const [draft, setDraft] = useState('')
+  const scroller = useRef(null)
+
+  // Keep the newest message in view.
+  useEffect(() => {
+    scroller.current.scrollTop = scroller.current.scrollHeight
+  }, [messages])
 
   async function send(question) {
     setDraft('')
     const result = await onAsk(question)
     if (!result) return setDraft(question) // not answered: keep what was typed
-    if (result.pages.length) onPage(result.pages[0])
+    if (result.pages.length) onPage(result.pages[0], result.pages)
   }
 
   return (
     <>
-      <div className="chat-scroll">
-        {exchange ? (
-          <ChatMessage {...exchange} onPage={onPage} />
-        ) : (
+      <div className="chat-scroll" ref={scroller} aria-live="polite">
+        {messages.map((message, i) => <ChatMessage key={i} {...message} onPage={onPage} />)}
+        {messages.length === 0 && canAsk && (
           <>
             <p className="ready-line">Ask anything about this document.</p>
             <SuggestedQuestions questions={doc.suggested_questions} onPick={send} disabled={busy} />

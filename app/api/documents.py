@@ -10,6 +10,7 @@ from app.db.session import get_db
 from pipeline.ingest import ingest_pdf
 from pipeline.storage.pg_store import (
     create_document, delete_document, get_document, list_documents,
+    list_messages,
 )
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -56,6 +57,13 @@ def document(document_id: UUID, user_id: str = Depends(current_user_id), conn=De
     file_name, status, page_count, pages_done, questions = owned_document(conn, user_id, document_id)
     return {"id": str(document_id), "file_name": file_name, "status": status, "page_count": page_count,
             "pages_done": pages_done, "suggested_questions": questions or []}
+
+
+@router.get("/{document_id}/messages")
+def document_messages(document_id: UUID, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
+    owned_document(conn, user_id, document_id)
+    return [{"role": role, "text": text, "pages": pages or []}
+            for role, text, pages in list_messages(conn, user_id, str(document_id))]
 
 
 @router.get("/{document_id}/file")

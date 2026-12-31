@@ -1,5 +1,4 @@
-.message { display: flex; flex-direction: column; gap: 12px; }
-.message p { margin: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 1.65; }
-.message-question { align-self: flex-end; max-width: 85%; padding: 10px 14px; border-radius: var(--radius); background: var(--bubble); }
-.message-answer { font-size: 16px; line-height: 1.65; white-space: pre-wrap; }
-.message-waiting { color: var(--muted-2); font-size: 15px; }
+.message { overflow-wrap: anywhere; font-size: 16px; line-height: 1.65; }
+.chat-scroll .message-question { align-self: flex-end; width: fit-content; max-width: 85%; margin-right: max(0px, (100% - 720px) / 2); padding: 10px 14px; border-radius: var(--radius); background: var(--bubble); }
+.message-answer { white-space: pre-wrap; }
+.message-waiting { color: var(--muted-2); }
