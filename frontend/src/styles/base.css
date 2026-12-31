@@ -62,3 +62,10 @@ button:disabled { cursor: default; }
   .title { margin-top: 20px; }
   .card { padding: 20px; }
 }
+
+/* "Working on it": three dots that light up in turn. */
+.dots span { animation: dot 1.2s infinite; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dot { 0%, 60%, 100% { opacity: 0.2; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .dots span { animation: none; } }

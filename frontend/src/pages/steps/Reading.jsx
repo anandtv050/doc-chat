@@ -15,7 +15,7 @@ export default function Reading({ doc, onRetry }) {
         </div>
       ) : preparing ? (
         <p className="preparing" role="status">
-          Preparing a few questions you can ask
+          Preparing a few questions
           <span className="dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
         </p>
       ) : (

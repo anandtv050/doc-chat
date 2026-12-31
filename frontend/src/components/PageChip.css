@@ -1,4 +1,7 @@
-/* A 44px touch target around a small highlighted label. */
-.page-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0; background: none; border: 0; }
-.page-chip span { padding: 3px 8px; border-radius: var(--radius-sm); background: var(--highlight); color: var(--highlight-ink); }
-.page-chip:hover span { text-decoration: underline; }
+.page-chip {
+  position: relative; display: inline-block; margin-left: 8px; padding: 1px 8px; line-height: 1.6;
+  border: 0; border-radius: var(--radius-sm); background: var(--highlight); color: var(--highlight-ink); white-space: nowrap;
+}
+/* A larger touch target than the label, without stretching the line of text. */
+.page-chip::after { content: ""; position: absolute; inset: -11px -4px; }
+.page-chip:hover { text-decoration: underline; }

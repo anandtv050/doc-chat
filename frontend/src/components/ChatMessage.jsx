@@ -1,3 +1,4 @@
+import { stripCitations } from '../stripCitations.js'
 import './ChatMessage.css'
 import PageChip from './PageChip.jsx'
 
@@ -7,17 +8,15 @@ export default function ChatMessage({ question, answer, pages = [], onPage }) {
     <div className="message" aria-live="polite">
       <p className="message-question">{question}</p>
       {answer === undefined ? (
-        <p className="message-waiting mono">finding the page…</p>
+        <p className="message-waiting">
+          Reading the document
+          <span className="dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+        </p>
       ) : (
-        <>
-          <p className="message-answer">{answer}</p>
-          {pages.length > 0 && (
-            <div className="message-pages">
-              {pages.map((page) => <PageChip key={page} page={page} onClick={onPage} />)}
-              <span className="mono">opened on the right</span>
-            </div>
-          )}
-        </>
+        <p className="message-answer">
+          {stripCitations(answer)}
+          {pages.map((page) => <PageChip key={page} page={page} onClick={onPage} />)}
+        </p>
       )}
     </div>
   )
