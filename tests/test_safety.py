@@ -48,5 +48,14 @@ class HiddenTextTest(unittest.TestCase):
         self.assertEqual(loaded.hidden_chars, len("WHITE-ON-WHITENEAR-WHITEUNRENDEREDTINY"))
 
 
+class FrontendTest(unittest.TestCase):
+    def test_nothing_renders_raw_html(self):
+        source = Path(__file__).parent.parent / "frontend" / "src"
+        unsafe = ("dangerouslySetInnerHTML", "innerHTML", "outerHTML", "insertAdjacentHTML")
+        found = [f"{path.name}: {word}" for path in source.rglob("*.js*")
+                 for word in unsafe if word in path.read_text(encoding="utf-8")]
+        self.assertEqual(found, [])
+
+
 if __name__ == "__main__":
     unittest.main()

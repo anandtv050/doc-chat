@@ -8,6 +8,7 @@ from starlette.exceptions import HTTPException as HTTPError
 
 from app.api import admin, auth, chat, documents, me, messages, plans
 from app.api.admin.gate import admin_gate
+from app.core.web_security import security_headers
 from pipeline.storage.pg_store import get_conn, init_db
 
 DIST = Path(__file__).parent.parent / "frontend" / "dist"
@@ -25,6 +26,7 @@ app.include_router(messages.router)
 # Not listed in /docs: the panel is not advertised.
 app.include_router(admin.router, include_in_schema=False)
 app.middleware("http")(admin_gate)
+app.middleware("http")(security_headers)  # outermost, so refusals carry the headers too
 
 
 @app.get("/health")
