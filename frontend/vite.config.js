@@ -29,6 +29,7 @@ export default defineConfig({
       '/documents': API,
       '/ask': API,
       '/me': API,
+      '/plans': API,
     },
   },
 })

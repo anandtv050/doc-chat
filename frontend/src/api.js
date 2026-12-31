@@ -28,6 +28,7 @@ const json = async (path, options) => (await request(path, options)).json()
 
 /** The signed-in user, or null. */
 export const getSession = () => json('/auth/session')
+export const getPlans = () => json('/plans')
 export const logout = () => request('/auth/logout', { method: 'POST' })
 export const listDocuments = () => json('/documents')
 export const getDocument = (id) => json(`/documents/${id}`)

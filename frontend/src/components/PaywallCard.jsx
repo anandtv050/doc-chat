@@ -1,11 +1,15 @@
 import { useState } from 'react'
 
-import { UPGRADE_PLAN } from '../plans.js'
+import { count, price, quota } from '../plans.js'
+import { useMe } from '../useMe.js'
 import './PaywallCard.css'
 
 /** `question`: the one that is waiting. `documents`: opened by "New document". */
 export default function PaywallCard({ question, documents, onClose }) {
   const [note, setNote] = useState('')
+  const { me } = useMe()
+  if (!me) return null
+  const { upgrade } = me
   return (
     <section className="paywall" aria-label="Upgrade">
       {question && (
@@ -15,17 +19,26 @@ export default function PaywallCard({ question, documents, onClose }) {
           <hr />
         </>
       )}
-      {documents && <p className="mono paywall-kicker">The free plan covers one document</p>}
-      <h2>Upgrade to keep asking</h2>
-      <p className="paywall-text">
-        {UPGRADE_PLAN.name} is ${UPGRADE_PLAN.price} a month. Unlimited questions, more documents. Cancel anytime.
-      </p>
+      {documents && me.limits.documents !== null && (
+        <p className="mono paywall-kicker">
+          {me.plan === 'free' ? 'The free plan' : me.plan_name} covers {count(me.limits.documents, 'document')}
+          {me.plan !== 'free' && ' a month'}
+        </p>
+      )}
+      <h2>{upgrade ? 'Upgrade to keep asking' : "You've reached your plan's limit"}</h2>
+      {upgrade && (
+        <p className="paywall-text">
+          {upgrade.name} is {price(upgrade)} a month. {quota(upgrade)}. Cancel anytime.
+        </p>
+      )}
       <div className="paywall-actions">
         <button type="button" className="btn btn-quiet" onClick={onClose}>Not now</button>
         {/* Payments are not built yet. */}
-        <button type="button" className="btn btn-primary" onClick={() => setNote('Payments are coming soon.')}>
-          Upgrade to {UPGRADE_PLAN.name}
-        </button>
+        {upgrade && (
+          <button type="button" className="btn btn-primary" onClick={() => setNote('Payments are coming soon.')}>
+            Upgrade to {upgrade.name}
+          </button>
+        )}
       </div>
       <p className="paywall-note" role="status">{note}</p>
     </section>

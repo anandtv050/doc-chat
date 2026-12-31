@@ -1,12 +1,27 @@
-"""The plans. Keep in step with frontend/src/plans.js. None means unlimited. No payments yet."""
+"""The plans, read from the `plans` table (see schema.sql). None means unlimited."""
 
-PLANS = {
-    "free": {"name": "Free", "price_usd": 0, "documents": 1, "questions": 1},
-    "plus": {"name": "Plus", "price_usd": 5, "documents": None, "questions": None},
-    "pro": {"name": "Pro", "price_usd": 12, "documents": None, "questions": None},
-}
+SELECT = "SELECT id, name, price_cents, monthly_questions, max_documents, max_file_mb FROM plans"
+FIELDS = ("id", "name", "price_cents", "questions", "documents", "max_file_mb")
 
 
-def plan_limits(plan: str) -> dict:
-    """An unknown plan name gets the free limits."""
-    return PLANS.get(plan, PLANS["free"])
+def _plan(row) -> dict | None:
+    return dict(zip(FIELDS, row)) if row else None
+
+
+def list_plans(conn) -> list[dict]:
+    """The plans on offer, cheapest first."""
+    return [_plan(row) for row in conn.execute(f"{SELECT} WHERE is_active ORDER BY sort_order")]
+
+
+def get_plan(conn, plan_id: str) -> dict:
+    """An unknown plan name gets the free plan."""
+    row = conn.execute(f"{SELECT} WHERE id = %s", (plan_id,)).fetchone()
+    return _plan(row or conn.execute(f"{SELECT} WHERE id = 'free'").fetchone())
+
+
+def next_plan(conn, plan_id: str) -> dict | None:
+    """The plan to offer as an upgrade, or None on the highest one."""
+    return _plan(conn.execute(
+        f"{SELECT} WHERE is_active AND sort_order > (SELECT sort_order FROM plans WHERE id = %s) "
+        "ORDER BY sort_order LIMIT 1", (plan_id,),
+    ).fetchone())

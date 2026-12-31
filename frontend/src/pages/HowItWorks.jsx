@@ -1,16 +1,16 @@
 import { Link } from 'react-router-dom'
 
 import Header from '../components/Header.jsx'
-import { allowance, PLANS } from '../plans.js'
+import { allowance, price, quota } from '../plans.js'
+import { useMe } from '../useMe.js'
 import './HowItWorks.css'
 
-const DETAILS = {
-  free: `${allowance(PLANS.free)}.`,
-  plus: 'Unlimited questions and more documents. Cancel anytime. Coming soon.',
-  pro: 'Details coming soon.',
-}
+const details = (plan) => (plan.price_cents
+  ? `${quota(plan)}, files up to ${plan.max_file_mb} MB. Cancel anytime. Coming soon.`
+  : `${allowance(plan)}.`)
 
 export default function HowItWorks() {
+  const { plans } = useMe()
   return (
     <>
       <Header />
@@ -29,11 +29,11 @@ export default function HowItWorks() {
 
         <h2 id="pricing">Plans</h2>
         <div className="plans">
-          {Object.entries(PLANS).map(([id, plan]) => (
-            <section className="plan" key={id}>
+          {plans.map((plan) => (
+            <section className="plan" key={plan.id}>
               <h3>{plan.name}</h3>
-              <p className="plan-price">{plan.price ? `$${plan.price} / month` : '$0'}</p>
-              <p>{DETAILS[id]}</p>
+              <p className="plan-price">{price(plan)}{plan.price_cents > 0 && ' / month'}</p>
+              <p>{details(plan)}</p>
             </section>
           ))}
         </div>

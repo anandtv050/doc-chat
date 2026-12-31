@@ -5,7 +5,7 @@ import Footer from '../components/Footer.jsx'
 import Header from '../components/Header.jsx'
 import InputHint from '../components/InputHint.jsx'
 import { clearPendingFile, loadPendingFile, savePendingFile } from '../pendingFile.js'
-import { outOfQuestions, planOf } from '../plans.js'
+import { outOfDocuments, outOfQuestions } from '../plans.js'
 import { useMe } from '../useMe.js'
 import Landing from './steps/Landing.jsx'
 import Workspace from './steps/Workspace.jsx'
@@ -43,12 +43,16 @@ export default function ChatPdf() {
     setStep(history.length ? 'answer' : 'ready')
   }, [])
 
-  /** The free plan's one document is already used: show that one instead. */
+  /** Shows the newest document, or the drop box. Returns whether there was one. */
   const openExisting = useCallback(async () => {
     const existing = (await api.listDocuments()).find((d) => d.status !== 'failed')
-    if (!existing) return setStep('landing')
+    if (!existing) {
+      setStep('landing')
+      return false
+    }
     setFile(null)
     await openDocument(existing.id)
+    return true
   }, [openDocument])
 
   const upload = useCallback(async (picked) => {
@@ -65,8 +69,8 @@ export default function ChatPdf() {
     } catch (error) {
       await clearPendingFile().catch(() => {})
       if (error.status === 402) {
-        await openExisting()
-        setNotice('The free plan covers one document. This is the one you already uploaded.')
+        const shown = await openExisting()
+        setNotice(`You've reached your plan's document limit.${shown ? ' This is your latest document.' : ''}`)
       } else {
         setDoc(null)
         setStep('landing')
@@ -178,9 +182,8 @@ export default function ChatPdf() {
     setStep('landing')
   }
 
-  /** A failed upload does not count, so only a readable document uses up the free one. */
   function newDocument() {
-    if (planOf(me).documents !== null && doc.status !== 'failed') setUpgrade('documents')
+    if (outOfDocuments(me)) setUpgrade('documents')
     else reset()
   }
 

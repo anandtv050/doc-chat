@@ -1,15 +1,21 @@
-import { outOfQuestions, planOf } from '../plans.js'
+import { count, outOfQuestions } from '../plans.js'
 
 /** The line above the question box. */
 export default function InputHint({ me, onUpgrade }) {
+  if (!me) return null
+  const free = me.plan === 'free'
+  const limit = me.limits.questions
   if (outOfQuestions(me)) {
     return (
       <p className="input-used">
-        You've used your free question.
-        <button type="button" onClick={onUpgrade}>Upgrade</button>
+        {free ? "You've used your free question." : `You've used all ${count(limit, 'question')} for this period.`}
+        {me.upgrade && <button type="button" onClick={onUpgrade}>Upgrade</button>}
       </p>
     )
   }
-  const left = planOf(me).questions
-  return <span className="input-hint mono">{left === 1 ? '1 free question on this document' : 'Ask anything about this document'}</span>
+  return (
+    <span className="input-hint mono">
+      {free && limit !== null ? `${count(limit - me.questions_used, 'free question')} on this document` : 'Ask anything about this document'}
+    </span>
+  )
 }

@@ -1,21 +1,20 @@
-/** The plans. Keep in step with app/core/plans.py. null means unlimited. No payments yet. */
-export const PLANS = {
-  free: { name: 'Free', price: 0, documents: 1, questions: 1 },
-  plus: { name: 'Plus', price: 5, documents: null, questions: null },
-  pro: { name: 'Pro', price: 12, documents: null, questions: null },
-}
+/** Words for the plan data the server sends (/plans and /me). A null limit means unlimited. */
+export const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+const amount = (n, word) => (n === null ? `unlimited ${word}s` : count(n, word))
+const sentenceStart = (text) => text[0].toUpperCase() + text.slice(1)
 
-export const UPGRADE_PLAN = PLANS.plus
-export const planOf = (me) => PLANS[me?.plan] || PLANS.free
-
-/** True when the user's plan allows no further question. */
-export function outOfQuestions(me) {
-  const limit = planOf(me).questions
-  return Boolean(me) && limit !== null && me.questions_used >= limit
-}
+export const price = (plan) => `$${plan.price_cents / 100}`
 
 /** "1 document and 1 question" */
-export function allowance(plan) {
-  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
-  return `${count(plan.documents, 'document')} and ${count(plan.questions, 'question')}`
+export const allowance = (plan) => `${amount(plan.documents, 'document')} and ${amount(plan.questions, 'question')}`
+
+/** "300 questions and 20 documents a month" (paid plans) */
+export function quota(plan) {
+  const text = sentenceStart(`${amount(plan.questions, 'question')} and ${amount(plan.documents, 'document')}`)
+  return plan.questions === null && plan.documents === null ? text : `${text} a month`
 }
+
+const reached = (limit, used) => limit !== null && used >= limit
+
+export const outOfQuestions = (me) => Boolean(me) && reached(me.limits.questions, me.questions_used)
+export const outOfDocuments = (me) => Boolean(me) && reached(me.limits.documents, me.documents_used)

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { planOf, UPGRADE_PLAN } from '../plans.js'
 import { useMe } from '../useMe.js'
 import './AccountMenu.css'
 import UsageRow from './UsageRow.jsx'
@@ -17,7 +16,6 @@ export default function AccountMenu({ onNewDocument, onUpgrade }) {
   const root = useRef(null)
   const panel = useRef(null)
   const button = useRef(null)
-  const plan = planOf(me)
 
   useEffect(() => {
     if (!open) return undefined
@@ -50,16 +48,16 @@ export default function AccountMenu({ onNewDocument, onUpgrade }) {
           <div className="account-who">
             <p className="account-name">{me.name}</p>
             <p className="account-email">{me.email}</p>
-            <span className="plan-badge mono">{plan.name}</span>
+            <span className="plan-badge mono">{me.plan_name}</span>
           </div>
           <div className="account-usage">
             <h2>Usage</h2>
-            <UsageRow label="Questions" used={me.questions_used} limit={me.limits?.questions} />
-            <UsageRow label="Documents" used={me.documents_used} limit={me.limits?.documents} />
-            {me.plan === 'free' && (
+            <UsageRow label="Questions" used={me.questions_used} limit={me.limits.questions} />
+            <UsageRow label="Documents" used={me.documents_used} limit={me.limits.documents} />
+            {me.plan === 'free' && me.upgrade && (
               <button type="button" className="btn btn-primary"
                 onClick={onUpgrade ? run(onUpgrade) : () => setNote('Payments are coming soon.')}>
-                Upgrade to {UPGRADE_PLAN.name}
+                Upgrade to {me.upgrade.name}
               </button>
             )}
             {note && <p className="account-note" role="status">{note}</p>}
