@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import * as api from '../api.js'
 import Header from '../components/Header.jsx'
 import { clearPendingFile, loadPendingFile, savePendingFile } from '../pendingFile.js'
+import Chat from './steps/Chat.jsx'
 import Landing from './steps/Landing.jsx'
 import Reading from './steps/Reading.jsx'
 import SignIn from './steps/SignIn.jsx'
@@ -172,7 +173,7 @@ export default function ChatPdf() {
         {step === 'landing' && <Landing onFile={pick} />}
         {step === 'signin' && <SignIn file={file} busy={busy} onSignIn={signIn} onChange={reset} />}
         {step === 'reading' && <Reading doc={doc} file={file} onRetry={reset} />}
-        {step === 'ready' && <p className="fine">{doc.file_name} is ready.</p>}
+        {step === 'ready' && <Chat doc={doc} file={file} />}
       </main>
     </>
   )

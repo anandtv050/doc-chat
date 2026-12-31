@@ -31,6 +31,8 @@ CREATE TABLE IF NOT EXISTS chunks (
 
 -- Columns added after the first release (safe to run on every start).
 ALTER TABLE users ADD COLUMN IF NOT EXISTS questions_used INT NOT NULL DEFAULT 0;
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS pages_done INT NOT NULL DEFAULT 0;
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS suggested_questions JSONB;
 
 CREATE INDEX IF NOT EXISTS idx_documents_user ON documents (user_id);
 CREATE INDEX IF NOT EXISTS idx_chunks_user_doc ON chunks (user_id, document_id);

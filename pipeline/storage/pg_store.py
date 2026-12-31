@@ -2,6 +2,7 @@ import numpy as np
 import psycopg
 from pathlib import Path
 from pgvector.psycopg import register_vector
+from psycopg.types.json import Jsonb
 
 from pipeline.config import DATABASE_URL
 from pipeline.schemas import Chunk
@@ -54,9 +55,10 @@ def count_documents(conn, user_id: str) -> int:
 
 
 def get_document(conn, user_id: str, document_id: str):
-    """(file_name, status, page_count) of one of this user's documents, or None."""
+    """(file_name, status, page_count, pages_done, suggested_questions) of one of this user's documents, or None."""
     return conn.execute(
-        "SELECT file_name, status, page_count FROM documents WHERE id = %s AND user_id = %s",
+        "SELECT file_name, status, page_count, pages_done, suggested_questions "
+        "FROM documents WHERE id = %s AND user_id = %s",
         (document_id, user_id),
     ).fetchone()
 
@@ -66,6 +68,20 @@ def create_document(conn, user_id: str, file_name: str) -> str:
         "INSERT INTO documents (user_id, file_name) VALUES (%s, %s) RETURNING id",
         (user_id, file_name),
     ).fetchone()[0])
+
+
+def set_progress(conn, document_id: str, pages_done: int, page_count: int):
+    conn.execute(
+        "UPDATE documents SET pages_done = %s, page_count = %s WHERE id = %s",
+        (pages_done, page_count, document_id),
+    )
+
+
+def save_suggestions(conn, document_id: str, questions: list[str]):
+    conn.execute(
+        "UPDATE documents SET suggested_questions = %s WHERE id = %s",
+        (Jsonb(questions), document_id),
+    )
 
 
 def mark_document_ready(conn, document_id: str, page_count: int):

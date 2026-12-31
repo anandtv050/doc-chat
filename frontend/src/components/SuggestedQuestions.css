@@ -1,0 +1,8 @@
+.suggested { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.suggested button {
+  width: 100%; min-height: 48px; padding: 10px 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left;
+  background: var(--card); border: 1px solid var(--line); border-radius: 6px;
+}
+.suggested button:hover:not(:disabled) { border-color: var(--green); }
+.suggested svg { flex: none; width: 18px; color: var(--muted-2); }

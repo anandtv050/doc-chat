@@ -50,8 +50,9 @@ def owned_document(conn, user_id: str, document_id: UUID):
 
 @router.get("/{document_id}")
 def document(document_id: UUID, user_id: str = Depends(current_user_id), conn=Depends(get_db)):
-    file_name, status, page_count = owned_document(conn, user_id, document_id)
-    return {"id": str(document_id), "file_name": file_name, "status": status, "page_count": page_count}
+    file_name, status, page_count, pages_done, questions = owned_document(conn, user_id, document_id)
+    return {"id": str(document_id), "file_name": file_name, "status": status, "page_count": page_count,
+            "pages_done": pages_done, "suggested_questions": questions or []}
 
 
 @router.get("/{document_id}/file")
