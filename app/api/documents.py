@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
+from app.core.limits import check_document_limit
 from app.core.security import current_user_id
 from app.db.session import get_db
 from pipeline.ingest import ingest_pdf
@@ -19,17 +20,19 @@ MAX_MB = 25
 
 
 @router.post("")
-async def upload(file: UploadFile, background: BackgroundTasks,
+def upload(file: UploadFile, background: BackgroundTasks,
                  user_id: str = Depends(current_user_id), conn=Depends(get_db)):
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(400, "Only PDF files are supported")
-    data = await file.read()
+    data = file.file.read()
     if len(data) > MAX_MB * 1024 * 1024:
         raise HTTPException(413, f"File too large (max {MAX_MB} MB)")
 
-    document_id = create_document(conn, user_id, file.filename)
-    path = UPLOAD_DIR / f"{document_id}.pdf"
-    path.write_bytes(data)
+    with conn.transaction():
+        check_document_limit(conn, user_id)
+        document_id = create_document(conn, user_id, file.filename)
+        path = UPLOAD_DIR / f"{document_id}.pdf"
+        path.write_bytes(data)
     background.add_task(ingest_pdf, user_id, document_id, str(path))
     return {"document_id": document_id, "status": "processing"}
 

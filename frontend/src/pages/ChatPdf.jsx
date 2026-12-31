@@ -20,6 +20,7 @@ export default function ChatPdf() {
   const [file, setFile] = useState(null) // the PDF picked in this browser, if any
   const [doc, setDoc] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [lockedQuestion, setLockedQuestion] = useState('') // waiting behind the paywall
   const [notice, setNotice] = useState('')
   const [exchange, setExchange] = useState(null) // { question, answer, pages }
   const started = useRef(false)
@@ -126,12 +127,17 @@ export default function ChatPdf() {
       const answered = { question, answer: result.answer, pages: result.pages }
       setExchange(answered)
       saveAnswer(doc.id, answered)
-      setMe(await api.getMe())
+      api.getMe().then(setMe).catch(() => {}) // update the counter without delaying the page jump
       return result
     } catch (error) {
       setExchange(before.exchange)
-      setStep(before.step)
-      handleError(error)
+      if (error.status === 402) {
+        setLockedQuestion(question)
+        setStep('paywall')
+      } else {
+        setStep(before.step)
+        handleError(error)
+      }
       return null
     } finally {
       setBusy(false)
@@ -210,8 +216,12 @@ export default function ChatPdf() {
         {step === 'landing' && <Landing onFile={pick} />}
         {step === 'signin' && <SignIn file={file} busy={busy} onSignIn={signIn} onChange={reset} />}
         {step === 'reading' && <Reading doc={doc} file={file} onRetry={reset} />}
-        {(step === 'ready' || step === 'answer') && (
-          <Chat doc={doc} file={file} exchange={exchange} busy={busy} inputLabel={inputLabel} onAsk={askQuestion} />
+        {['ready', 'answer', 'paywall'].includes(step) && (
+          <Chat
+            doc={doc} file={file} exchange={exchange} busy={busy} inputLabel={inputLabel} onAsk={askQuestion}
+            lockedQuestion={step === 'paywall' ? lockedQuestion : ''}
+            onNotNow={() => setStep(exchange ? 'answer' : 'ready')}
+          />
         )}
       </main>
     </>

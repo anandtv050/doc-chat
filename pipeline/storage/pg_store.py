@@ -47,6 +47,19 @@ def get_user(conn, user_id: str):
     ).fetchone()
 
 
+def lock_user(conn, user_id: str) -> tuple[str, int]:
+    """(plan, questions_used), holding the user's row until the transaction ends."""
+    row = conn.execute(
+        # NO KEY UPDATE: still lets a running ingest insert rows that reference this user.
+        "SELECT plan, questions_used FROM users WHERE id = %s FOR NO KEY UPDATE", (user_id,),
+    ).fetchone()
+    return row or ("free", 0)
+
+
+def add_question_used(conn, user_id: str):
+    conn.execute("UPDATE users SET questions_used = questions_used + 1 WHERE id = %s", (user_id,))
+
+
 def count_documents(conn, user_id: str) -> int:
     """Documents that count towards the plan limit. A failed upload does not."""
     return conn.execute(

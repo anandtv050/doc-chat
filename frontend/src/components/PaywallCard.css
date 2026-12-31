@@ -1,0 +1,10 @@
+.paywall { padding: 16px; border: 1px solid var(--green); border-radius: var(--radius); }
+.paywall p, .paywall h2 { margin: 0; }
+.paywall-kicker { color: var(--muted-2); }
+.paywall .paywall-question { margin-top: 6px; overflow-wrap: anywhere; }
+.paywall hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+.paywall h2 { font-size: 17px; font-weight: 600; }
+.paywall-text { color: var(--muted); font-size: 14px; }
+.paywall-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.paywall .paywall-note { margin-top: 8px; text-align: right; font-size: 13px; color: var(--muted); }
+.paywall .paywall-note:empty { margin: 0; }

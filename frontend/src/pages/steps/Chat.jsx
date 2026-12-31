@@ -2,11 +2,12 @@ import { useState } from 'react'
 
 import ChatInput from '../../components/ChatInput.jsx'
 import ChatMessage from '../../components/ChatMessage.jsx'
+import PaywallCard from '../../components/PaywallCard.jsx'
 import PdfPane from '../../components/PdfPane.jsx'
 import SuggestedQuestions from '../../components/SuggestedQuestions.jsx'
 
-/** The ready and answer steps: conversation on the left, document on the right. */
-export default function Chat({ doc, file, exchange, busy, inputLabel, onAsk }) {
+/** The ready, answer and paywall steps: conversation on the left, document on the right. */
+export default function Chat({ doc, file, exchange, busy, inputLabel, onAsk, lockedQuestion, onNotNow }) {
   const [draft, setDraft] = useState('')
   const [view, setView] = useState({ page: exchange?.pages?.[0] || 1, jump: 0 })
   const showPage = (page) => setView(({ jump }) => ({ page, jump: jump + 1 }))
@@ -33,7 +34,9 @@ export default function Chat({ doc, file, exchange, busy, inputLabel, onAsk }) {
             </>
           )}
           <div className="panel-foot">
-            <ChatInput value={draft} onChange={setDraft} onSend={send} busy={busy} label={inputLabel} />
+            {lockedQuestion
+              ? <PaywallCard question={lockedQuestion} onClose={onNotNow} />
+              : <ChatInput value={draft} onChange={setDraft} onSend={send} busy={busy} label={inputLabel} />}
           </div>
         </div>
       </section>
