@@ -248,6 +248,16 @@ def vector_search(conn, query_vector: list[float], user_id: str, document_ids: l
     ).fetchall()
 
 
+def document_chunks(conn, user_id: str, document_ids: list[str]):
+    """Every chunk of this user's given documents, in reading order. Rows look like a search result."""
+    return conn.execute(
+        "SELECT chunk_index, page_number, text, NULL::real AS score, id "
+        "FROM chunks WHERE user_id = %s AND document_id = ANY(%s::uuid[]) "
+        "ORDER BY document_id, chunk_index",
+        (user_id, document_ids),
+    ).fetchall()
+
+
 def keyword_search(conn, question: str, user_id: str, document_ids: list[str], top_k: int = 3):
     """Postgres full-text search: any matching word counts (OR), more matches rank higher."""
     # plainto_tsquery joins words with AND; swap to OR so one matching word is enough.

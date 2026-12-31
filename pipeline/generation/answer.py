@@ -1,6 +1,7 @@
 from pipeline.config import MIN_SIMILARITY, TOP_K
 from pipeline.embedding.embedder import embed_query
 from pipeline.generation.llm import chat
+from pipeline.generation.overview import PROMPT as OVERVIEW_PROMPT, is_overview, overview_passages
 from pipeline.retrieval.hybrid import answer_sources, rank_chunks
 from pipeline.storage.pg_store import vector_search
 
@@ -27,6 +28,12 @@ def extract_pages(reply: str) -> list[int]:
 
 
 def answer(conn, question: str, user_id: str, document_ids: list[str]) -> dict:
+    if is_overview(question):
+        passages = overview_passages(conn, user_id, document_ids)
+        if passages:
+            return ask_model(OVERVIEW_PROMPT, question, passages, top_score=None,
+                             sources=answer_sources(passages, used=len(passages)))
+
     # 1. Threshold: ഏറ്റവും അടുത്ത chunk പോലും ബന്ധമില്ലെങ്കിൽ LLM വിളിക്കില്ല
     top = vector_search(conn, embed_query(question), user_id, document_ids, top_k=1)
     if not top or top[0][3] < MIN_SIMILARITY:
@@ -38,9 +45,14 @@ def answer(conn, question: str, user_id: str, document_ids: list[str]) -> dict:
 
     # 2. Retrieve
     ranked = rank_chunks(conn, question, user_id, document_ids)
-    context = "\n\n".join(f"[page {c['row'][1]}]\n{c['row'][2]}" for c in ranked[:TOP_K])
+    return ask_model(SYSTEM_PROMPT, question, ranked[:TOP_K], top_score=round(top[0][3], 3),
+                     sources=answer_sources(ranked, used=TOP_K))
 
-    called = chat(SYSTEM_PROMPT, f"Context:\n{context}\n\nQuestion: {question}")
+
+def ask_model(prompt: str, question: str, passages: list[dict], top_score, sources: list[dict]) -> dict:
+    context = "\n\n".join(f"[page {c['row'][1]}]\n{c['row'][2]}" for c in passages)
+
+    called = chat(prompt, f"Context:\n{context}\n\nQuestion: {question}")
     reply = called.text
     cited_pages = extract_pages(reply)
     if NOT_FOUND in reply:
@@ -48,8 +60,8 @@ def answer(conn, question: str, user_id: str, document_ids: list[str]) -> dict:
     return {
         "answer": reply,
         "pages": cited_pages,
-        "top_score": round(top[0][3], 3),
+        "top_score": top_score,
         "llm_called": True,
         "usage": called,  # for the usage log; not sent to the client
-        "sources": answer_sources(ranked, used=TOP_K),  # recorded; not sent to the client
+        "sources": sources,  # recorded; not sent to the client
     }

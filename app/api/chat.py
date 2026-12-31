@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from app.core.entitlements import get_entitlements
 from app.core.security import current_user_id
 from app.db.session import get_db
-from pipeline.generation.answer import answer
+from pipeline.generation.answer import NOT_FOUND, answer
 from pipeline.generation.llm import ChatError
 from pipeline.storage.pg_store import (
     QUESTIONS, list_documents, release_usage, reserve_usage, save_exchange, save_sources,
@@ -55,6 +55,8 @@ def ask(body: AskRequest, user_id: str = Depends(current_user_id), conn=Depends(
     except BaseException:
         release_usage(conn, user_id, period, QUESTIONS)  # not answered: give it back
         raise
+    if NOT_FOUND in result["answer"]:
+        release_usage(conn, user_id, period, QUESTIONS)  # nothing found: not counted
     return {**result, "message_id": message_id}
 
 
