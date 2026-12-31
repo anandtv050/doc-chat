@@ -14,9 +14,9 @@ export default function DropZone({ onFile }) {
   return (
     <div className={over ? 'dropzone is-over' : 'dropzone'} role="button" tabIndex={0}
       onKeyDown={onKeyDown} {...dropProps}>
-      <UploadIcon />
+      <span className="dropzone-icon"><UploadIcon size={28} /></span>
       <strong>Drop a PDF here</strong>
-      <span>or choose a file · up to 25 MB</span>
+      <span className="dropzone-hint">or <span className="dropzone-choose">choose a file</span> · up to 25 MB</span>
       <p className="dropzone-error" role="alert">{error}</p>
       <input {...inputProps} />
     </div>

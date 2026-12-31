@@ -16,6 +16,10 @@
   --highlight-ink: #3A2A0C;
   --dot: #B07D2E;
 
+  /* Drop box: dashed outline, and its hover / drag background. */
+  --dash: #C9C3B4;
+  --drop-hover: #F7F9F7;
+
   /* Google's sign-in branding: only for the Google button. */
   --google-border: #747775;
   --google-ink: #1F1F1F;
