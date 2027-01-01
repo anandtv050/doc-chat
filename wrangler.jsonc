@@ -1,0 +1,21 @@
+// Cloudflare deployment: a Worker plus the app container built from ./Dockerfile.
+// See docs/DEPLOY.md.
+{
+  "name": "docchat",
+  "main": "deploy/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "docchat.co-mate.tech", "custom_domain": true }],
+  "containers": [
+    { "class_name": "DocchatContainer", "image": "./Dockerfile", "instance_type": "standard-1", "max_instances": 1 }
+  ],
+  "durable_objects": { "bindings": [{ "name": "APP", "class_name": "DocchatContainer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DocchatContainer"] }],
+  // Not secret, so kept here. Everything secret is set with scripts/push_secrets.py.
+  "vars": {
+    "FRONTEND_URL": "https://docchat.co-mate.tech",
+    "GOOGLE_REDIRECT_URI": "https://docchat.co-mate.tech/auth/google/callback"
+  },
+  "observability": { "enabled": true }
+}
