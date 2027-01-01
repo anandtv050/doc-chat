@@ -1,0 +1,12 @@
+# Render's free plan puts an idle service to sleep. This ping keeps it awake.
+name: keepalive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS --max-time 60 https://docchat.co-mate.tech/health

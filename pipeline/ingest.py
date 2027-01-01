@@ -1,5 +1,9 @@
 import logging
+import os
+import tempfile
+import threading
 import time
+from pathlib import Path
 
 from pipeline.chunking.token_splitter import encoder, split_pages
 from pipeline.config import INGEST_TIMEOUT_SECONDS
@@ -7,6 +11,7 @@ from pipeline.embedding.embedder import MODEL_NAME, embed_texts
 from pipeline.generation.llm import ChatError
 from pipeline.generation.suggest import suggest_questions
 from pipeline.ingestion.sandbox import TOO_SLOW, Rejected, parse_pdf
+from pipeline.storage.files import file_name, storage
 from pipeline.storage.pg_store import (
     DOCUMENTS, get_user_conn, mark_document_failed, mark_document_ready, release_usage,
     save_chunks, save_hidden_chars, save_suggestions, set_progress,
@@ -16,15 +21,37 @@ from pipeline.usage import log_call, log_failure
 
 log = logging.getLogger("docchat.ingest")
 
+# One document at a time: two being parsed and embedded together do not fit in a small server.
+_one_at_a_time = threading.Lock()
 
-def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None, max_pages: int | None = None) -> None:
-    """Runs in the background: parse -> split -> embed -> save -> suggest -> ready.
+
+def download(document_id: str) -> str:
+    """A temporary copy of the stored PDF, for the parser to read."""
+    found = storage.open(file_name(document_id))
+    if not found:
+        raise FileNotFoundError("the uploaded file is not in storage")
+    handle, path = tempfile.mkstemp(suffix=".pdf")
+    with os.fdopen(handle, "wb") as copy:
+        for piece in found[1]:
+            copy.write(piece)
+    return path
+
+
+def ingest_pdf(user_id: str, document_id: str, period_start=None, max_pages: int | None = None) -> None:
+    """Runs in the background: fetch -> parse -> split -> embed -> save -> suggest -> ready.
 
     period_start: where the upload was counted. A failed document is given back.
     """
+    with _one_at_a_time:
+        _ingest(user_id, document_id, period_start, max_pages)
+
+
+def _ingest(user_id: str, document_id: str, period_start, max_pages: int | None) -> None:
     conn = get_user_conn(user_id)
     began = time.monotonic()
+    path = None
     try:
+        path = download(document_id)
         pages = parse_pdf(path, document_id, max_pages, timeout=INGEST_TIMEOUT_SECONDS)
         hidden = sum(page.hidden_chars for page in pages)
         if hidden:
@@ -84,3 +111,5 @@ def ingest_pdf(user_id: str, document_id: str, path: str, period_start=None, max
                 release_usage(conn, user_id, period_start, DOCUMENTS)
     finally:
         conn.close()
+        if path:
+            Path(path).unlink(missing_ok=True)

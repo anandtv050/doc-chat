@@ -1,0 +1,10 @@
+# Allow-list: nothing else, above all no .env file, can get into the image.
+*
+!requirements.txt
+!app
+!pipeline
+!frontend
+frontend/node_modules
+frontend/dist
+**/__pycache__
+**/.env*

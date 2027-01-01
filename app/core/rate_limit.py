@@ -10,6 +10,7 @@ from collections import deque
 
 from fastapi import Depends, HTTPException, Request
 
+from app.core.config import IS_PROD
 from app.core.security import optional_user_id
 
 MAX_KEYS = 10_000  # beyond this, forget keys with nothing recent
@@ -42,10 +43,18 @@ def _check(keys: list[tuple], limit: int, seconds: int):
             queue.append(now)
 
 
+def client_ip(request: Request) -> str:
+    """The visitor's address. In production Render's edge (Cloudflare) sets CF-Connecting-IP and
+    overwrites whatever a visitor sent; X-Forwarded-For can be made up."""
+    if IS_PROD and (address := request.headers.get("cf-connecting-ip")):
+        return address
+    return request.client.host if request.client else "?"
+
+
 def rate_limit(name: str, limit: int, seconds: int):
     """A route dependency: at most `limit` calls in `seconds` from one address, and from one user."""
     def dependency(request: Request, user_id: str | None = Depends(optional_user_id)):
-        keys = [(name, "ip", request.client.host if request.client else "?")]
+        keys = [(name, "ip", client_ip(request))]
         if user_id:
             keys.append((name, "user", user_id))
         _check(keys, limit, seconds)

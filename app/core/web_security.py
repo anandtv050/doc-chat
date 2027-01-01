@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from app.core.config import COOKIE_SECURE, FRONTEND_URL
+from app.core.config import COOKIE_SECURE, FRONTEND_URL, IS_PROD
 from app.core.security import SESSION_COOKIE
 
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
@@ -28,20 +28,24 @@ CSP = "; ".join((
 NO_CSP = ("/docs", "/redoc")
 
 
-
-
 def _origin(url: str) -> str:
     parts = urlsplit(url)
     return f"{parts.scheme}://{parts.netloc}".lower()
 
 
 def is_forged(request: Request) -> bool:
-    """A change made with the login cookie must come from our own web app. Another site can make
-    a browser send the cookie, but cannot choose the Origin header."""
-    if request.method in SAFE_METHODS or SESSION_COOKIE not in request.cookies:
+    """A change must come from our own web app. Another site can make a browser send the login
+    cookie, but cannot choose the Origin header.
+
+    In production every change needs our Origin. In development only cookie requests do, so
+    scripts and /docs can send a Bearer token instead."""
+    if request.method in SAFE_METHODS:
         return False
-    if request.headers.get("authorization", "").lower().startswith("bearer "):
-        return False  # then the header is used, not the cookie, and no other site can set it
+    if not IS_PROD:
+        if SESSION_COOKIE not in request.cookies:
+            return False
+        if request.headers.get("authorization", "").lower().startswith("bearer "):
+            return False  # then the header is used, not the cookie, and no other site can set it
     return request.headers.get("origin", "").lower() != _origin(FRONTEND_URL)
 
 
@@ -54,6 +58,8 @@ async def security_headers(request: Request, call_next):
     response.headers["Content-Security-Policy"] = "frame-ancestors 'none'" if docs else CSP
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    if IS_PROD:  # not for search engines yet
+        response.headers["X-Robots-Tag"] = "noindex"
     if COOKIE_SECURE:  # served over HTTPS: tell the browser never to use plain HTTP
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response

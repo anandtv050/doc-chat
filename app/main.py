@@ -1,21 +1,25 @@
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as HTTPError
 
 from app.api import admin, auth, chat, documents, me, messages, plans
 from app.api.admin.gate import admin_gate
+from app.core.config import IS_PROD
 from app.core.logs import setup_logging
 from app.core.web_security import security_headers
+from pipeline.storage.files import R2Storage, storage
 from pipeline.storage.pg_store import get_conn, init_db
 
 DIST = Path(__file__).parent.parent / "frontend" / "dist"
 
 setup_logging()
-app = FastAPI(title="docchat")
+# No API explorer or schema in production.
+app = FastAPI(title="docchat", **({"docs_url": None, "redoc_url": None, "openapi_url": None} if IS_PROD else {}))
 with get_conn() as conn:
     init_db(conn)
 
@@ -33,7 +37,18 @@ app.middleware("http")(security_headers)  # outermost, so refusals carry the hea
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    """For Render and the keep-alive ping. No database, so Neon may sleep."""
+    return {"ok": True}
+
+
+if IS_PROD:
+    @app.get("/robots.txt", include_in_schema=False)
+    def robots():
+        return PlainTextResponse("User-agent: *\nDisallow: /\n")
+
+    if not isinstance(storage, R2Storage):
+        logging.getLogger("docchat").warning(
+            "R2 is not set up: uploaded files are kept on local disk and will not survive a restart")
 
 
 # Production: serve the built web app (`npm run build`) from the same domain as the API.

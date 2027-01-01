@@ -1,0 +1,29 @@
+# Render Blueprint: one web service (the web app and the API). See docs/DEPLOY.md.
+services:
+  - type: web
+    name: docchat
+    runtime: docker
+    plan: free
+    region: ohio
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: prod
+      # A fraction of one CPU reads slowly: 50 pages take several minutes.
+      - key: INGEST_TIMEOUT_SECONDS
+        value: "900"
+      # Values are entered in the Render dashboard, never here: this repository is public.
+      - { key: DATABASE_URL, sync: false }
+      - { key: FRONTEND_URL, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: GOOGLE_REDIRECT_URI, sync: false }
+      - { key: JWT_SECRET, sync: false }
+      - { key: AZURE_OPENAI_ENDPOINT, sync: false }
+      - { key: AZURE_OPENAI_API_KEY, sync: false }
+      - { key: AZURE_OPENAI_CHAT_DEPLOYMENT, sync: false }
+      - { key: OPENAI_API_VERSION, sync: false }
+      - { key: R2_ACCOUNT_ID, sync: false }
+      - { key: R2_ACCESS_KEY_ID, sync: false }
+      - { key: R2_SECRET_ACCESS_KEY, sync: false }
+      - { key: R2_BUCKET, sync: false }

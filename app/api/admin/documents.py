@@ -2,7 +2,6 @@
 from fastapi import APIRouter, Depends, Query
 
 from app.api.admin.query import PAGE_SIZE, paged, rows
-from app.api.documents import UPLOAD_DIR
 from app.db.session import get_admin_db
 
 router = APIRouter()
@@ -21,9 +20,6 @@ def problem_documents(page: int = Query(1, ge=1), conn=Depends(get_admin_db)):
         LIMIT {PAGE_SIZE} OFFSET %(offset)s
     """, {"offset": (page - 1) * PAGE_SIZE})
     for row in found:
-        path = UPLOAD_DIR / f"{row['id']}.pdf"
-        if row["size_bytes"] is None and path.is_file():  # uploaded before sizes were saved
-            row["size_bytes"] = path.stat().st_size
         if row["status"] == "processing":
             row["status"] = "stuck"
     return paged(found)

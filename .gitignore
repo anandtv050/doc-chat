@@ -2,7 +2,12 @@
 venv/
 __pycache__/
 data/
+node_modules/
+.wrangler/
 
 # copies of .env (they hold secrets)
 .env.*
 !.env.example
+
+# no PDFs in the repository root (test files)
+/*.pdf

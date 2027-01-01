@@ -25,10 +25,10 @@ def make_pdf(pages: int = 1, password: str | None = None) -> bytes:
 
 
 def setUpModule():
-    global rate_limit, app, documents, create_access_token, TestClient, Reply
+    global rate_limit, app, files, create_access_token, TestClient, Reply
     create_database(TEST_DB)
     from fastapi.testclient import TestClient
-    from app.api import documents
+    from pipeline.storage import files
     from app.core.security import create_access_token
     from app.core import rate_limit
     from app.main import app
@@ -75,7 +75,7 @@ class UploadTest(unittest.TestCase):
         self.client = TestClient(app)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        patches = (mock.patch.object(documents, "UPLOAD_DIR", Path(folder.name)),
+        patches = (mock.patch.object(files.storage, "folder", Path(folder.name)),
                    mock.patch("pipeline.generation.suggest.chat",
                               lambda *a, **kw: Reply('{"questions": []}', "gpt-4o", 1, 1, 1)))
         for patch in patches:
@@ -106,9 +106,14 @@ class UploadTest(unittest.TestCase):
                 self.assertEqual(self.used(), 0)
 
     def test_a_good_file_becomes_ready(self):
-        document = self.status_of(self.upload(make_pdf(2)))
+        data = make_pdf(2)
+        document = self.status_of(self.upload(data))
+        url = f"/documents/{document['id']}"
+        self.assertEqual(self.client.get(f"{url}/file", headers=self.headers).content, data)
         self.assertEqual((document["status"], document["error"]), ("ready", None))
         self.assertEqual(self.used(), 1)
+        self.assertEqual(self.client.delete(url, headers=self.headers).status_code, 200)
+        self.assertEqual(list(files.storage.folder.iterdir()), [])
 
 
 if __name__ == "__main__":

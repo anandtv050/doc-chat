@@ -1,7 +1,10 @@
+from contextlib import contextmanager, nullcontext
+from pathlib import Path
+
 import numpy as np
 import psycopg
-from pathlib import Path
 from pgvector.psycopg import register_vector
+from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
 from pipeline.config import DATABASE_URL
@@ -10,30 +13,80 @@ from pipeline.schemas import Chunk
 SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 
 
-def get_conn():
-    conn = psycopg.connect(DATABASE_URL, autocommit=True)
-    conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
-    register_vector(conn)
+class ScopedConnection(psycopg.Connection):
+    """A connection whose database role and user last only as long as each transaction.
+
+    The database may sit behind a transaction pooler (Neon's is), which runs each transaction on
+    whichever server connection is free. A setting made for the whole session would be lost, or
+    worse, be left behind for someone else's request. So the role and the user are set again at
+    the start of every transaction, and end with it.
+    """
+    role: str | None = None
+    user_id: str | None = None
+
+    def apply_scope(self):
+        if self.role:  # a plain cursor: ScopedCursor would come back here
+            psycopg.Cursor(self).execute(
+                "SELECT set_config('role', %s, true), set_config('app.user_id', %s, true)",
+                (self.role, self.user_id or ""),
+            )
+
+    def in_transaction(self) -> bool:
+        return self.info.transaction_status != TransactionStatus.IDLE
+
+    @contextmanager
+    def transaction(self, *args, **kwargs):
+        outermost = not self.in_transaction()
+        with super().transaction(*args, **kwargs) as tx:
+            if outermost:
+                self.apply_scope()
+            yield tx
+
+
+class ScopedCursor(psycopg.Cursor):
+    """Gives a statement that is not already in a transaction one of its own, with the scope."""
+
+    def _scope(self):
+        conn = self.connection
+        return conn.transaction() if conn.role and not conn.in_transaction() else nullcontext()
+
+    def execute(self, *args, **kwargs):
+        with self._scope():
+            return super().execute(*args, **kwargs)
+
+    def executemany(self, *args, **kwargs):
+        with self._scope():
+            return super().executemany(*args, **kwargs)
+
+
+def get_conn() -> ScopedConnection:
+    # prepare_threshold=None: a prepared statement belongs to one server connection, and behind
+    # a pooler the next transaction may get another.
+    conn = ScopedConnection.connect(DATABASE_URL, autocommit=True, prepare_threshold=None, connect_timeout=15)
+    conn.cursor_factory = ScopedCursor
+    try:
+        register_vector(conn)
+    except psycopg.ProgrammingError:  # a new database: the extension is not there yet
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        register_vector(conn)
     return conn
 
 
 def act_as_app(conn, user_id: str | None = None):
-    """From here on this connection sees only that user's rows (none without a user).
-
-    Connections are opened per request or per job and then closed, so this lasts exactly that long.
-    If connections are ever pooled, use SET LOCAL inside a transaction instead.
-    """
-    conn.execute("SET ROLE docchat_app")
+    """From here on this connection sees only that user's rows (none without a user)."""
+    conn.role = "docchat_app"
     if user_id:
         set_user(conn, user_id)
 
 
 def set_user(conn, user_id: str):
-    conn.execute("SELECT set_config('app.user_id', %s, false)", (str(user_id),))
+    conn.user_id = str(user_id)
+    if conn.in_transaction():
+        conn.apply_scope()
 
 
 def act_as_admin(conn):
-    conn.execute("SET ROLE docchat_admin")
+    conn.role = "docchat_admin"
 
 
 def get_user_conn(user_id: str):
@@ -44,6 +97,7 @@ def get_user_conn(user_id: str):
 
 
 def init_db(conn):
+    """Create or update the tables. Safe to run at every start."""
     conn.execute(SCHEMA_FILE.read_text(encoding="utf-8"))
 
 

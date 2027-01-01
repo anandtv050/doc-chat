@@ -83,6 +83,15 @@ class WebSecurityTest(unittest.TestCase):
         for part in ("docchat_session=", "max-age=0", "httponly", "samesite=lax"):
             self.assertIn(part, cookie)
 
+    def test_production_needs_our_origin_for_every_change(self):
+        with mock.patch.object(web_security, "IS_PROD", True):
+            for origin, expected in ((None, 403), ("https://attacker.example", 403), (self.ours, 400)):
+                with self.subTest(origin=origin):
+                    headers = {**self.bearer, **({"Origin": origin} if origin else {})}
+                    response = self.client.post("/ask", headers=headers, json={"question": ""})
+                    self.assertEqual(response.status_code, expected)
+            self.assertEqual(self.client.get("/health").headers["x-robots-tag"], "noindex")
+
     def test_headers(self):
         headers = self.client.get("/health").headers
         self.assertIn("frame-ancestors 'none'", headers["content-security-policy"])

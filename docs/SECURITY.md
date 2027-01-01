@@ -18,15 +18,17 @@ Tests: `python -m unittest discover -s tests`. Injection eval (real model calls)
 Requests run as `docchat_app` (own rows only) and the admin panel as `docchat_admin` (all rows).
 The login in `DATABASE_URL` owns the tables and switches role with `SET ROLE`. This catches mistakes
 in our queries. It does **not** contain SQL injection, which could switch back: keep every value
-parameterised. If connections are ever pooled, set the role and `app.user_id` per transaction.
+parameterised. The role and `app.user_id` are set inside each transaction (`ScopedConnection` in
+`pipeline/storage/pg_store.py`), so a transaction pooler cannot carry them to another request.
+Never use a session-wide `SET`.
 
 ## Before deploying
 
 - Set `FRONTEND_URL` to the public HTTPS address. It turns on `Secure` cookies and HSTS, and it is
   the only origin that may make changes.
-- Behind a reverse proxy, run uvicorn with `--proxy-headers --forwarded-allow-ips <proxy address>`,
-  or every visitor shares one IP rate limit.
-- Cap the request body size at the proxy (the largest plan allows 100 MB files).
+- `APP_ENV=prod` turns off `/docs` and `/openapi.json`, asks search engines to stay away, requires
+  our `Origin` on every change, and takes the visitor's address from `CF-Connecting-IP`. That
+  header can only be trusted behind Render or Cloudflare.
 - The database login needs `CREATEROLE` (or create the two roles by hand first).
 - Use a new `JWT_SECRET` and database password; do not reuse development values.
 
@@ -36,6 +38,8 @@ parameterised. If connections are ever pooled, set the role and `app.user_id` pe
 - Sign-out clears the cookie but does not revoke the token, which lasts up to 7 days.
   Blocking a user takes effect at once.
 - The parser process has a time limit but no memory limit: set one on the host or container.
+- A request body is not capped before it is read: an oversized upload is refused only after it has
+  been written to the temporary disk.
 - A hidden-text check cannot catch text that is visible but easy to miss, or covered in a way that
   leaves contrast. Treat the model's answer as untrusted whatever was dropped.
 - Azure's content filter can refuse a whole request when a document contains injection wording.

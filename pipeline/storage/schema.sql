@@ -5,6 +5,7 @@
 -- usage_counters). users.plan is still read at login; drop both after that.
 
 CREATE EXTENSION IF NOT EXISTS vector;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- =====================================================================
 -- 1. USERS
