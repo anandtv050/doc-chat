@@ -22,7 +22,7 @@ export default function AdminApp() {
   return (
     <>
       <p className="admin-small">Open on a larger screen</p>
-      <div className="admin">
+      <div className="admin" data-clarity-mask="true">
         <aside className="admin-side">
           <div className="admin-brand"><Wordmark /><span className="mono">3eye</span></div>
           <nav aria-label="Admin">

@@ -1,0 +1,9 @@
+.consent {
+  position: fixed; z-index: 30; right: 16px; bottom: 16px; width: min(340px, calc(100% - 32px));
+  padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.12); font-size: 14px;
+}
+.consent p { margin: 0 0 12px; color: var(--muted); }
+.consent a { color: inherit; }
+.consent-actions { display: flex; gap: 8px; }
+.consent-actions .btn { flex: 1; padding: 0 8px; }

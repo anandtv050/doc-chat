@@ -8,7 +8,7 @@ export default function ChatInput({ value, onChange, onSend, hint, busy }) {
     if (value.trim() && !busy) onSend(value.trim())
   }
   return (
-    <form className="chat-input" onSubmit={submit}>
+    <form className="chat-input" onSubmit={submit} data-clarity-mask="true">
       {hint && <div id="question-hint">{hint}</div>}
       <div className="chat-input-row">
         <input type="text" id="question" value={value} autoComplete="off"

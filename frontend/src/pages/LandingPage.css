@@ -1,0 +1,9 @@
+.landing { max-width: 640px; margin: 32px auto 0; }
+.landing h2 { font-size: 20px; font-weight: 600; margin: 32px 0 8px; }
+.landing p, .landing li { color: var(--muted); }
+.landing li { margin-bottom: 6px; }
+.landing li strong { color: var(--ink); font-weight: 600; }
+.landing-table { overflow-x: auto; }
+.landing-table table { width: 100%; border-collapse: collapse; background: var(--card); font-size: 14px; }
+.landing-table th, .landing-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.landing-cta { text-align: center; margin-top: 40px; }

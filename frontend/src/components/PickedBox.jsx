@@ -18,7 +18,7 @@ export default function PickedBox({ file, busy, onFile, onSignIn }) {
       {file && (
         // A button, so the file can be replaced by keyboard too.
         <button type="button" className="picked-file" onClick={open} title="Choose a different file">
-          <span className="picked-name mono"><PdfIcon />{file.name}</span>
+          <span className="picked-name mono" data-clarity-mask="true"><PdfIcon />{file.name}</span>
           <span className="picked-size">{sizeText(file.size)}</span>
         </button>
       )}

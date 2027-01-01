@@ -1,8 +1,10 @@
+import Faq from '../components/Faq.jsx'
 import FineLine from '../components/FineLine.jsx'
 import Footer from '../components/Footer.jsx'
 import Header from '../components/Header.jsx'
 import ToolCard from '../components/ToolCard.jsx'
 import { ConnectIcon, FilesIcon, PdfIcon, RowsIcon, SummaryIcon, TableIcon } from '../components/icons.jsx'
+import { HOME } from '../content/pages.js'
 import './Home.css'
 
 const TOOLS = [
@@ -19,14 +21,15 @@ export default function Home() {
     <>
       <Header />
       <main className="page">
-        <h1 className="title">Get answers from your documents.</h1>
-        <p className="lede">Pick a tool. Every answer points to where it came from.</p>
+        <h1 className="title">{HOME.h1}</h1>
+        <p className="lede">{HOME.lede}</p>
         <section className="tool-grid" aria-label="Tools">
           {TOOLS.map((tool) => <ToolCard key={tool.title} {...tool} />)}
         </section>
         <FineLine />
+        <div className="home-faq"><Faq faqs={HOME.faqs} /></div>
       </main>
-      <Footer />
+      <Footer guides />
     </>
   )
 }

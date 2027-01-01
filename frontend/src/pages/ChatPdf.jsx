@@ -4,6 +4,7 @@ import * as api from '../api.js'
 import Footer from '../components/Footer.jsx'
 import Header from '../components/Header.jsx'
 import InputHint from '../components/InputHint.jsx'
+import { takeHandoff } from '../handoff.js'
 import { clearPendingFile, loadPendingFile, savePendingFile } from '../pendingFile.js'
 import { outOfDocuments, outOfQuestions } from '../plans.js'
 import { useMe } from '../useMe.js'
@@ -86,11 +87,17 @@ export default function ChatPdf() {
     started.current = true
 
     async function start() {
+      const handed = takeHandoff() // chosen on a landing page
       // Signed out, a fresh load or refresh starts over at the drop box. A held file
       // is only for coming back from Google with a token.
       if (!me) {
         await clearPendingFile().catch(() => {})
-        return setStep('landing')
+        if (handed) setFile(handed)
+        return setStep(handed ? 'signin' : 'landing')
+      }
+      if (handed) {
+        await clearPendingFile().catch(() => {})
+        return upload(handed)
       }
       const pending = await loadPendingFile().catch(() => null)
       if (pending) setFile(pending)
@@ -200,8 +207,9 @@ export default function ChatPdf() {
 
   const inWorkspace = ['reading', 'ready', 'answer', 'paywall'].includes(step)
 
+  // Masked as a whole: everything here can show the document or its name.
   return (
-    <div className={inWorkspace ? 'workspace' : undefined}>
+    <div className={inWorkspace ? 'workspace' : undefined} data-clarity-mask="true">
       <Header
         workspace={inWorkspace ? { name: doc.file_name, pages: doc.page_count, onNewDocument: newDocument, onUpgrade: () => setUpgrade('plan') } : null}
       />

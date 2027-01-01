@@ -1,10 +1,13 @@
 import { useEffect } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 
+import ConsentBanner from './components/ConsentBanner.jsx'
+import { LANDINGS, PAGES } from './content/pages.js'
 import AdminGate from './pages/AdminGate.jsx'
 import ChatPdf from './pages/ChatPdf.jsx'
 import Home from './pages/Home.jsx'
 import HowItWorks from './pages/HowItWorks.jsx'
+import LandingPage from './pages/LandingPage.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Suspended from './pages/Suspended.jsx'
 import { useMe } from './useMe.js'
@@ -19,17 +22,30 @@ function useScrollToHash() {
   }, [pathname, hash])
 }
 
+/** The tab title after moving between pages. Search engines get it in the prerendered HTML. */
+function usePageTitle() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    document.title = PAGES.find((page) => page.path === pathname)?.title || 'docchat'
+  }, [pathname])
+}
+
 export default function App() {
   useScrollToHash()
+  usePageTitle()
   const { session, suspended } = useMe()
   if (suspended) return <Suspended />
   return (
-    <Routes key={session}>
-      <Route path="/" element={<Home />} />
-      <Route path="/pdf" element={<ChatPdf />} />
-      <Route path="/how-it-works" element={<HowItWorks />} />
-      <Route path="/3eye/*" element={<AdminGate />} />
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <>
+      <Routes key={session}>
+        <Route path="/" element={<Home />} />
+        <Route path="/pdf" element={<ChatPdf />} />
+        <Route path="/how-it-works" element={<HowItWorks />} />
+        {LANDINGS.map((page) => <Route key={page.path} path={page.path} element={<LandingPage page={page} />} />)}
+        <Route path="/3eye/*" element={<AdminGate />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      <ConsentBanner />
+    </>
   )
 }

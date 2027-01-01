@@ -92,6 +92,17 @@ class WebSecurityTest(unittest.TestCase):
                     self.assertEqual(response.status_code, expected)
             self.assertEqual(self.client.get("/health").headers["x-robots-tag"], "noindex")
 
+    def test_production_lets_only_public_pages_be_indexed_and_measured(self):
+        with mock.patch.object(web_security, "IS_PROD", True):
+            for path in ("/", "/chat-with-pdf", "/sitemap.xml"):
+                with self.subTest(path=path):
+                    self.assertNotIn("x-robots-tag", self.client.get(path).headers)
+            for path in ("/pdf", "/3eye", "/api/3eye/me", "/auth/session", "/no-such-page"):
+                with self.subTest(path=path):
+                    self.assertEqual(self.client.get(path).headers["x-robots-tag"], "noindex")
+            self.assertIn("clarity.ms", self.client.get("/pdf").headers["content-security-policy"])
+            self.assertNotIn("clarity.ms", self.client.get("/3eye").headers["content-security-policy"])
+
     def test_headers(self):
         headers = self.client.get("/health").headers
         self.assertIn("frame-ancestors 'none'", headers["content-security-policy"])

@@ -26,12 +26,12 @@ export default function Workspace({ step, doc, file, notice, onRetry, upgrade, o
 
   return (
     <>
-      <Suspense fallback={<section className="pdf-pane" aria-label="Document"><div className="pdf-fallback"><PageSkeleton page={view.page} /></div></section>}>
+      <Suspense fallback={<section className="pdf-pane" aria-label="Document" data-clarity-mask="true"><div className="pdf-fallback"><PageSkeleton page={view.page} /></div></section>}>
         <PdfPane documentId={doc.id} file={file} page={view.page} jump={view.jump}
           cited={view.cited} total={doc.page_count} />
       </Suspense>
       <SplitDivider share={chatShare} onChange={setChatShare} />
-      <section className="chat-pane" aria-label="Conversation" style={{ '--chat-share': `${chatShare * 100}%` }}>
+      <section className="chat-pane" aria-label="Conversation" data-clarity-mask="true" style={{ '--chat-share': `${chatShare * 100}%` }}>
         <p className="notice" role="status">{notice}</p>
         {step === 'reading' ? (
           <>

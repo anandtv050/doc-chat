@@ -1,17 +1,14 @@
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import FileResponse, PlainTextResponse
-from fastapi.staticfiles import StaticFiles
-from starlette.exceptions import HTTPException as HTTPError
+from fastapi import FastAPI
 
 from app.api import admin, auth, chat, documents, me, messages, plans
 from app.api.admin.gate import admin_gate
 from app.core.config import IS_PROD
 from app.core.logs import setup_logging
 from app.core.web_security import security_headers
+from app.web_pages import add_robots, serve_web_app
 from pipeline.storage.files import S3Storage, storage
 from pipeline.storage.pg_store import get_conn, init_db
 
@@ -42,36 +39,13 @@ def health():
 
 
 if IS_PROD:
-    @app.get("/robots.txt", include_in_schema=False)
-    def robots():
-        return PlainTextResponse("User-agent: *\nDisallow: /\n")
-
+    add_robots(app)
     if not isinstance(storage, S3Storage):
         logging.getLogger("docchat").warning(
             "Object storage is not set up: uploaded files are kept on local disk and will not survive a restart")
 
 
-# Production: serve the built web app (`npm run build`) from the same domain as the API.
-# In development there may be no build; Vite serves the app on :5173 instead.
+# Production serves the built web app too. In development there may be no build; Vite serves
+# the app on :5173 instead.
 if DIST.is_dir():
-    app.mount("/assets", StaticFiles(directory=DIST / "assets"), name="assets")
-
-    @app.get("/", include_in_schema=False)
-    @app.get("/pdf", include_in_schema=False)
-    @app.get("/how-it-works", include_in_schema=False)
-    def web_app():
-        # no-cache: after a deploy, browsers must pick up the new asset file names.
-        return FileResponse(DIST / "index.html", headers={"Cache-Control": "no-cache"})
-
-    @app.get("/favicon.svg", include_in_schema=False)
-    def favicon():
-        return FileResponse(DIST / "favicon.svg")
-
-    @app.exception_handler(404)
-    async def not_found(request: Request, exc: HTTPError):
-        """A browser opening any other URL gets the app, which shows its own "not found" page
-        (/3eye included, so it looks like any unknown address)."""
-        wants_page = request.method == "GET" and "text/html" in request.headers.get("accept", "")
-        if wants_page and not request.url.path.startswith("/api/"):
-            return FileResponse(DIST / "index.html", status_code=404, headers={"Cache-Control": "no-cache"})
-        return await http_exception_handler(request, exc)
+    serve_web_app(app, DIST, analytics=IS_PROD)

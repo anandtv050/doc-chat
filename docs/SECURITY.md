@@ -22,11 +22,20 @@ parameterised. The role and `app.user_id` are set inside each transaction (`Scop
 `pipeline/storage/pg_store.py`), so a transaction pooler cannot carry them to another request.
 Never use a session-wide `SET`.
 
+## Analytics
+
+Microsoft Clarity records how pages are used. Documents must never be in a recording: any element
+that can show document text, a question, an answer, a file name or a name or email needs
+`data-clarity-mask="true"` (the whole of `/pdf` and the panel are masked). Keep document text out of
+`title` and other attributes, and set the project's masking to **Strict** in the Clarity dashboard.
+Clarity is never loaded on `/3eye`, and its consent stays denied until the visitor accepts.
+
 ## Before deploying
 
 - Set `FRONTEND_URL` to the public HTTPS address. It turns on `Secure` cookies and HSTS, and it is
   the only origin that may make changes.
-- `APP_ENV=prod` turns off `/docs` and `/openapi.json`, asks search engines to stay away, requires
+- `APP_ENV=prod` turns off `/docs` and `/openapi.json`, lets search engines index only the public
+  pages (`app/core/pages.py`), loads Microsoft Clarity on those and on `/pdf`, requires
   our `Origin` on every change, and takes the visitor's address from `CF-Connecting-IP`. That
   header can only be trusted behind Render or Cloudflare.
 - The database login needs `CREATEROLE` (or create the two roles by hand first).

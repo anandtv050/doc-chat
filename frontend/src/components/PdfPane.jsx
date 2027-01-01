@@ -116,7 +116,7 @@ export default function PdfPane({ documentId, file, page = 1, jump = 0, cited = 
   const failure = <p className="pdf-pane-note">The preview could not be loaded.</p>
 
   return (
-    <section className="pdf-pane" aria-label="Document">
+    <section className="pdf-pane" aria-label="Document" data-clarity-mask="true">
       <PdfToolbar page={visiblePage} total={ratios?.length || total}
         onPage={(n) => scrollToPage(scroller.current, n)}
         zoom={zoom} minZoom={MIN_ZOOM} maxZoom={MAX_ZOOM} onZoom={setZoom} />

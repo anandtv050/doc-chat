@@ -38,7 +38,7 @@ export default function AccountMenu({ onNewDocument, onUpgrade }) {
   const run = (action) => () => { setOpen(false); action() }
 
   return (
-    <div className="account" ref={root}>
+    <div className="account" ref={root} data-clarity-mask="true">
       <button type="button" className="account-button" ref={button} aria-label="Account menu"
         aria-expanded={open} aria-haspopup="dialog" onClick={() => { setNote(''); setOpen(!open) }}>
         <span className="avatar">{(me.name || me.email)[0].toUpperCase()}</span>
