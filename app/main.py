@@ -12,7 +12,7 @@ from app.api.admin.gate import admin_gate
 from app.core.config import IS_PROD
 from app.core.logs import setup_logging
 from app.core.web_security import security_headers
-from pipeline.storage.files import R2Storage, storage
+from pipeline.storage.files import S3Storage, storage
 from pipeline.storage.pg_store import get_conn, init_db
 
 DIST = Path(__file__).parent.parent / "frontend" / "dist"
@@ -46,9 +46,9 @@ if IS_PROD:
     def robots():
         return PlainTextResponse("User-agent: *\nDisallow: /\n")
 
-    if not isinstance(storage, R2Storage):
+    if not isinstance(storage, S3Storage):
         logging.getLogger("docchat").warning(
-            "R2 is not set up: uploaded files are kept on local disk and will not survive a restart")
+            "Object storage is not set up: uploaded files are kept on local disk and will not survive a restart")
 
 
 # Production: serve the built web app (`npm run build`) from the same domain as the API.

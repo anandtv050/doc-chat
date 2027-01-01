@@ -1,4 +1,4 @@
-"""Where the uploaded PDFs live: Cloudflare R2, or a local folder in development.
+"""Where the uploaded PDFs live: S3-compatible object storage, or a local folder in development.
 
 A file's name is its document id, which is random and says nothing about the user.
 Who may read it is decided by the caller, from the database.
@@ -44,24 +44,30 @@ class LocalStorage:
         (self.folder / name).unlink(missing_ok=True)
 
 
-class R2Storage:
+class S3Storage:
     def __init__(self):
         import boto3  # only here: it costs memory that development does not need to spend
         from boto3.s3.transfer import TransferConfig
         from botocore.config import Config
 
-        self.bucket = config.R2_BUCKET
+        self.bucket = config.S3_BUCKET
         # Upload parts one at a time, so a large file is not held in memory several times over.
         self.transfer = TransferConfig(use_threads=False)
         self.client = boto3.client(
             "s3",
-            endpoint_url=config.R2_ENDPOINT_URL or f"https://{config.R2_ACCOUNT_ID}.r2.cloudflarestorage.com",
-            aws_access_key_id=config.R2_ACCESS_KEY_ID,
-            aws_secret_access_key=config.R2_SECRET_ACCESS_KEY,
-            region_name="auto",
-            # R2 does not support the extra checksums newer boto3 sends by default.
-            config=Config(request_checksum_calculation="when_required",
-                          response_checksum_validation="when_required"),
+            endpoint_url=config.AWS_ENDPOINT_URL_S3,
+            region_name=config.AWS_REGION or None,
+            aws_access_key_id=config.AWS_ACCESS_KEY_ID or None,
+            aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY or None,
+            config=Config(
+                signature_version="s3v4",
+                s3={"addressing_style": "path"},
+                # "standard" waits longer before each retry, including on 503 SlowDown.
+                retries={"mode": "standard", "max_attempts": 5},
+                # Other S3-compatible services may not accept the checksums newer boto3 adds.
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            ),
         )
 
     def save(self, name: str, source: BinaryIO):
@@ -80,12 +86,8 @@ class R2Storage:
 
 
 def _choose():
-    needed = ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_BUCKET")
-    missing = [name for name in needed if not getattr(config, name)]
-    if not missing:
-        return R2Storage()
-    if len(missing) < len(needed):
-        raise RuntimeError(f"R2 is only partly set up: missing {', '.join(missing)}")
+    if config.AWS_ENDPOINT_URL_S3 and config.S3_BUCKET:
+        return S3Storage()
     return LocalStorage(LOCAL_DIR)
 
 

@@ -6,9 +6,11 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
+from urllib.parse import urlsplit
 
 import pymupdf
 
+from pipeline import config
 from pipeline.ingestion.sandbox import Rejected, parse_pdf
 from pipeline.storage import pg_store as store
 from tests.support import create_database, drop_database
@@ -33,6 +35,13 @@ def setUpModule():
     from app.core import rate_limit
     from app.main import app
     from pipeline.generation.llm import Reply
+
+
+def test_storage(folder: str):
+    """The configured S3 stand-in if it runs on this machine, else a temporary folder."""
+    if urlsplit(config.AWS_ENDPOINT_URL_S3).hostname in ("localhost", "127.0.0.1") and config.S3_BUCKET:
+        return files.S3Storage()
+    return files.LocalStorage(Path(folder))
 
 
 def tearDownModule():
@@ -75,7 +84,9 @@ class UploadTest(unittest.TestCase):
         self.client = TestClient(app)
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        patches = (mock.patch.object(files.storage, "folder", Path(folder.name)),
+        self.storage = test_storage(folder.name)
+        patches = (mock.patch("app.api.documents.storage", self.storage),
+                   mock.patch("pipeline.ingest.storage", self.storage),
                    mock.patch("pipeline.generation.suggest.chat",
                               lambda *a, **kw: Reply('{"questions": []}', "gpt-4o", 1, 1, 1)))
         for patch in patches:
@@ -113,7 +124,7 @@ class UploadTest(unittest.TestCase):
         self.assertEqual((document["status"], document["error"]), ("ready", None))
         self.assertEqual(self.used(), 1)
         self.assertEqual(self.client.delete(url, headers=self.headers).status_code, 200)
-        self.assertEqual(list(files.storage.folder.iterdir()), [])
+        self.assertIsNone(self.storage.open(files.file_name(document["id"])))
 
 
 if __name__ == "__main__":

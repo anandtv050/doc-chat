@@ -1,8 +1,8 @@
 # Deploying docchat
 
-One Docker image (web app and API) on Render's free plan, with Neon Postgres and Cloudflare R2.
+One Docker image (web app and API) on Render's free plan, with Neon Postgres and Neon Object Storage.
 
-    visitor -> https://docchat.co-mate.tech -> Render (FastAPI + built React app) -> Neon, R2, Azure OpenAI, Google
+    visitor -> https://docchat.co-mate.tech -> Render (FastAPI + built React app) -> Neon (database and files), Azure OpenAI, Google
 
 ## Environment variables
 
@@ -16,7 +16,8 @@ Enter these in the Render dashboard. Never commit a value: the repository is pub
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From Google Cloud Console |
 | `JWT_SECRET` | A new long random string, not the development one: `python -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_CHAT_DEPLOYMENT`, `OPENAI_API_VERSION` | The same as in development |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | From Cloudflare R2 |
+| `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Issued by Neon Object Storage |
+| `S3_BUCKET` | The bucket's name, for example `docchat` |
 
 `render.yaml` already sets `APP_ENV=prod` and `INGEST_TIMEOUT_SECONDS=900`.
 
@@ -33,10 +34,14 @@ in Render too.
 The app creates its tables, extensions and roles when it starts. The database starts empty:
 accounts and documents from your PC are not copied.
 
-### 2. Cloudflare R2
-1. R2 -> Create bucket (for example `docchat`). Leave public access **off**.
-2. R2 -> Manage API tokens -> create a token with **Object Read & Write**, limited to that bucket.
-3. Note the Access Key ID, Secret Access Key and your account ID.
+### 2. Neon Object Storage
+1. In the same Neon project and branch as the database, open Object Storage and create a bucket
+   (for example `docchat`). Keep it **private**: the app hands files out itself.
+2. Create credentials with read and write access and note the four `AWS_*` values Neon shows
+   (or run `neon env pull`, which writes them to a local env file; do not commit it).
+
+The endpoint and credentials belong to that branch.
+Docs: https://neon.com/docs/storage/get-started
 
 ### 3. Render
 1. Push this repository to GitHub.
@@ -73,5 +78,5 @@ schedules off after 60 days without repository activity.
 - 0.1 CPU and 512 MB. Reading a 50-page PDF takes several minutes, and one PDF is read at a time.
 - After a restart or a sleep, the first request waits about two minutes.
 - A deploy or restart during reading leaves that document at "processing"; delete it and upload again.
-- The disk is wiped on every restart. Without the four `R2_*` variables, uploads are lost.
-- Free limits of Render, Neon and R2 change; check them on their sites.
+- The disk is wiped on every restart. Without `AWS_ENDPOINT_URL_S3` and `S3_BUCKET`, uploads are lost.
+- Free limits of Render and Neon change; check them on their sites.

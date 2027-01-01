@@ -11,10 +11,10 @@ INGEST_TIMEOUT_SECONDS = int((os.getenv("INGEST_TIMEOUT_SECONDS") or "120"))
 TOP_K = int((os.getenv("TOP_K") or "3"))
 MIN_SIMILARITY = float((os.getenv("MIN_SIMILARITY") or "0.45"))
 
-# Uploaded PDFs go to Cloudflare R2 when these four are set, else to data/uploads on this machine.
-R2_ACCOUNT_ID = os.getenv("R2_ACCOUNT_ID", "").strip()
-R2_ACCESS_KEY_ID = os.getenv("R2_ACCESS_KEY_ID", "").strip()
-R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY", "").strip()
-R2_BUCKET = os.getenv("R2_BUCKET", "").strip()
-# Only for testing against another S3-compatible server. Normally made from the account id.
-R2_ENDPOINT_URL = os.getenv("R2_ENDPOINT_URL", "").strip()
+# Uploaded PDFs go to S3-compatible storage (Neon Object Storage) when the endpoint and bucket are
+# set, else to data/uploads on this machine. The names are the AWS standard ones, as Neon issues them.
+AWS_ENDPOINT_URL_S3 = os.getenv("AWS_ENDPOINT_URL_S3", "").strip()
+AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID", "").strip()
+AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "").strip()
+AWS_REGION = os.getenv("AWS_REGION", "").strip()
+S3_BUCKET = os.getenv("S3_BUCKET", "").strip()
