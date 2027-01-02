@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { OPEN_CONSENT, clarityId } from '../analytics.js'
 import Faq from '../components/Faq.jsx'
 import Footer from '../components/Footer.jsx'
 import Header from '../components/Header.jsx'
@@ -16,8 +14,6 @@ const details = (plan) => (plan.price_cents
 
 export default function HowItWorks() {
   const { plans } = useMe()
-  const [analytics, setAnalytics] = useState(false) // known only in the browser
-  useEffect(() => setAnalytics(Boolean(clarityId())), [])
   return (
     <>
       <Header />
@@ -38,17 +34,10 @@ export default function HowItWorks() {
         <p>
           We use Microsoft Clarity to see how the site is used: pages visited, clicks, scrolling and replays of
           visits. Document content is masked, so your PDF, your questions, the answers, file names and your name
-          and email are not recorded. Until you accept cookies, Clarity sets none. Microsoft’s handling of this
+          and email are not recorded. Clarity sets no cookies here. Microsoft’s handling of this
           data is described in its{' '}
           <a href="https://privacy.microsoft.com/privacystatement">privacy statement</a>.
         </p>
-        {analytics && (
-          <p>
-            <button type="button" className="link" onClick={() => window.dispatchEvent(new Event(OPEN_CONSENT))}>
-              Cookie settings
-            </button>
-          </p>
-        )}
 
         <h2 id="pricing">Plans</h2>
         <div className="plans">

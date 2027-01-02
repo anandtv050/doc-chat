@@ -28,7 +28,7 @@ Microsoft Clarity records how pages are used. Documents must never be in a recor
 that can show document text, a question, an answer, a file name or a name or email needs
 `data-clarity-mask="true"` (the whole of `/pdf` and the panel are masked). Keep document text out of
 `title` and other attributes, and set the project's masking to **Strict** in the Clarity dashboard.
-Clarity is never loaded on `/3eye`, and its consent stays denied until the visitor accepts.
+Clarity is never loaded on `/3eye`, and consent is always sent as denied, so it sets no cookies.
 
 ## Before deploying
 
